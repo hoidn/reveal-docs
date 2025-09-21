@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Differentiable Scientific Computing: Migrating nanoBragg from C to PyTorch</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/reset.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/reveal.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/theme/white.min.css">
+
+    <!-- Code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/plugin/highlight/zenburn.min.css">
+
+    <style>
+        .reveal {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        .reveal pre {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            margin: 10px auto;
+        }
+        .reveal pre code {
+            max-height: 500px;
+            font-size: 0.9em;
+        }
+        .reveal h2 {
+            color: #2c3e50;
+            font-size: 1.6em;
+            font-weight: 600;
+            text-transform: none;
+            line-height: 1.2;
+            margin-bottom: 30px;
+        }
+        .reveal h4 {
+            color: #34495e;
+            font-size: 1.1em;
+            font-weight: 500;
+            margin-bottom: 15px;
+            text-transform: none;
+        }
+        .reveal p {
+            color: #2c3e50;
+        }
+        .reveal .r-hstack {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+        }
+        .reveal section {
+            text-align: left;
+        }
+        .reveal h1, .reveal h2, .reveal h3 {
+            text-align: center;
+        }
+        code.plaintext {
+            color: #2980b9;
+            background: rgba(52, 152, 219, 0.08);
+            padding: 8px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        .highlight-red {
+            color: #c0392b !important;
+        }
+        .subtle-border {
+            border: 1px solid #bdc3c7 !important;
+        }
+        .accent-border {
+            border: 2px solid #3498db !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="reveal">
+        <div class="slides">
+
+            <!-- Hook Slide: Interactive diffuse scattering prediction -->
+            <section>
+                <h2 style="font-size: 1.2em;">Diffuse scattering pump probe simulation</h2>
+                <iframe class="subtle-border" data-preload
+                        src="python pump_probe_validation.py__pump-type gaussian__pump-width 0.2__pump-energy-percentile 40__pump-magnitude 0.2.html"
+                        style="width:95%; height:640px; display:block; margin:0 auto; border:1px solid #bdc3c7; border-radius:8px; background:#fff;"
+                        loading="lazy" allowfullscreen>
+                </iframe>
+                <aside class="notes">
+                    Interactive 3D k-space map of predicted diffuse scattering intensity for a THz-pumped phonon density of states.
+                    In the full comparison, we show baseline thermal PDOS, pumped PDOS, and their difference; the difference highlights where to look in a pump–probe experiment to target collective motions (e.g., hinge bending relevant to binding).
+                </aside>
+            </section>
+
+            <!-- Slide 1: The "Why" - The Scientific Motivation -->
+            <section>
+                <h2>Inverse modeling with automatic differentiation</h2>
+                <div class="r-hstack" style="align-items: stretch;">
+                    <div class="fragment subtle-border" style="width: 48%; border-radius: 10px; padding: 20px; margin-right: 2%; background: rgba(189, 195, 199, 0.1);">
+                        <h4>Traditional Forward Simulation</h4>
+                        <pre style="font-size: 0.68em; margin-top: 20px;"><code class="plaintext">
+Physical parameters
+→ Diffraction forward simulation
+                        </code></pre>
+                        <p style="font-size: 0.85em;">Computes simulated diffraction patterns from crystallographic parameters</p>
+                        <p style="font-size: 0.85em;">Optimization requires black-box parameter space exploration</p>
+                    </div>
+                    <div class="fragment accent-border" style="width: 48%; border-radius: 10px; padding: 20px; background: rgba(52, 152, 219, 0.05);">
+                        <h4>Differentiable PyTorch Implementation</h4>
+                        <div style="font-size: 0.8em; margin-top: 12px; text-align: center; overflow-wrap: anywhere;">
+                            <div>Params ↔ Sim ↔ Pattern ↔ Data</div>
+                            <div style="margin-top: 6px; color: #2c3e50;">Auto-grad: \( \frac{\partial L}{\partial \theta} \)</div>
+                        </div>
+                        <p style="font-size: 0.85em;">Enables gradient-based optimization; computes \( \frac{\partial L}{\partial \theta} \) for refinement.</p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    nanoBragg is a crystallographic simulation tool that computes diffraction patterns from physical parameters.
+                    The original C implementation operates as a forward model - given unit cell parameters, crystal orientation, and beam conditions, it produces simulated diffraction patterns.
+                    By migrating to PyTorch with automatic differentiation, we enable inverse modeling capabilities.
+                    We can now compute gradients of a loss function with respect to all input parameters, enabling automated refinement against experimental data.
+                    This fundamentally changes the tool from a simulator requiring manual parameter tuning to an optimization engine for structure refinement.
+                </aside>
+            </section>
+
+            <!-- Slide 2: The "How" - Making Code Differentiable -->
+            <section>
+                <h2>Engineering Differentiable Operations in Scientific Code</h2>
+                <div class="r-hstack" style="align-items: flex-start;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4>1. Parameter Representation</h4>
+                        <p class="fragment" data-fragment-index="1" style="font-size:0.85em;">Converting scalar values to tensors with automatic differentiation</p>
+                        <pre class="fragment" data-fragment-index="1"><code class="c" data-trim>
+// Original C implementation
+double unit_cell_a = 100.0;  // Angstroms
+                        </code></pre>
+                        <pre class="fragment" data-fragment-index="1"><code class="python" data-trim>
+# PyTorch implementation with AD support
+unit_cell_a = torch.tensor(100.0,
+                           dtype=torch.float64,
+                           requires_grad=True)
+                        </code></pre>
+                        <p class="fragment highlight-red" data-fragment-index="2" style="font-size: 0.85em;"><strong>Pitfall:</strong> Operations like <code>.item()</code> or <code>.detach()</code> disconnect the computational graph</p>
+                    </div>
+                    <div style="width: 48%;">
+                        <h4>2. Discontinuity Resolution</h4>
+                        <p class="fragment" data-fragment-index="3" style="font-size:0.85em;">Replacing non-differentiable operations with smooth approximations</p>
+                        <pre class="fragment" data-fragment-index="3"><code class="c" data-trim>
+// Non-differentiable cutoff
+if (intensity < threshold) return 0;
+                        </code></pre>
+                        <pre class="fragment" data-fragment-index="3"><code class="python" data-trim>
+# Differentiable approximation
+return torch.nn.functional.softplus(
+    intensity - threshold, beta=20)
+                        </code></pre>
+                        <!-- Removed ASCII art figure for readability -->
+                    </div>
+                </div>
+                <aside class="notes">
+                    The migration requires two fundamental transformations.
+                    First, all physical parameters must be represented as PyTorch tensors with gradient tracking enabled. This is error-prone - operations that extract scalar values break the computational graph.
+                    Second, we must address discontinuities in the simulation logic. Crystallographic simulations often include sharp cutoffs, conditional branching, and clamping operations.
+                    These create undefined or zero gradients, preventing optimization. We replace them with smooth approximations like softplus or sigmoid functions.
+                    The choice of approximation requires understanding both the physics and the numerical implications - too sharp and gradients vanish, too smooth and we lose physical accuracy.
+                </aside>
+            </section>
+
+            <!-- Slide 3: The "Proof" & The "Problem" - Why Automation is Needed -->
+            <section>
+                <h2>Verification and why automation helps</h2>
+                <div class="r-hstack" style="align-items: flex-start;">
+                    <div class="fragment" style="width: 48%; margin-right: 2%;">
+                        <p style="font-size: 0.85em;">Gradients must match finite differences (gradcheck).</p>
+                        <pre><code class="python" data-trim style="font-size:0.75em">
+# Grad check (1st + 2nd order)
+args = tuple(a.detach().clone().requires_grad_(True).double()
+             for a in (cell_params, orientation, flux))
+
+torch.autograd.gradcheck(nanoBragg_loss, args,
+                         eps=1e-6, atol=1e-5, rtol=1e-3)
+torch.autograd.gradgradcheck(nanoBragg_loss, args,
+                             eps=1e-6, atol=1e-4, rtol=1e-2)
+                        </code></pre>
+                    </div>
+                    <div class="fragment" style="width: 48%;">
+                        <p style="font-size: 0.85em;">Required workflow for each module:</p>
+                        <ol style="font-size: 0.85em;">
+                            <li class="fragment">Analyze computational dependencies</li>
+                            <li class="fragment">Identify gradient-blocking operations</li>
+                            <li class="fragment">Design mathematically valid approximations</li>
+                            <li class="fragment">Implement vectorized operations</li>
+                            <li class="fragment">Validate numerical stability</li>
+                        </ol>
+                    </div>
+                </div>
+                <div class="fragment" style="margin-top: 30px; text-align: center;">
+                    <p style="font-size: 0.95em;">The steps repeat and the checks are objective, so this is a good target for automation with LLMs plus tests.</p>
+                </div>
+                <aside class="notes">
+                    Gradient verification through finite-difference checking is essential. The gradcheck function compares analytical gradients computed by automatic differentiation against numerical approximations.
+                    This provides mathematical proof of correctness - if gradcheck fails, the model cannot be used for optimization.
+                    The migration process requires expertise across multiple domains: understanding the original C implementation, PyTorch's automatic differentiation mechanics, and the crystallographic physics to ensure approximations remain valid.
+                    Each module requires careful analysis to identify gradient-blocking operations, design appropriate smooth approximations, and ensure numerical stability.
+                    Because the steps repeat and we can test them, this work lends itself to automation with LLMs backed by tests.
+                    We're building tooling to speed up this migration.
+                </aside>
+            </section>
+
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/reveal.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/plugin/notes/notes.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/plugin/highlight/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/5.0.4/plugin/math/math.min.js"></script>
+    <script>
+        Reveal.initialize({
+            hash: true,
+            controls: true,
+            progress: true,
+            center: false,
+            transition: 'slide',
+
+            // Presentation size
+            width: 1280,
+            height: 720,
+            margin: 0.04,
+
+            // Fragment settings
+            fragments: true,
+            fragmentInURL: true,
+
+            // Navigation
+            navigationMode: 'default',
+
+            // Speaker notes
+            showNotes: false,
+
+            // MathJax 3 for LaTeX rendering
+            mathjax3: {
+                tex: { inlineMath: [['$', '$'], ['\\(', '\\)']] }
+            },
+
+            plugins: [ RevealHighlight, RevealNotes, RevealMath.MathJax3 ]
+        });
+    </script>
+</body>
+</html>
