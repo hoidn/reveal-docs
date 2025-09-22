@@ -72,6 +72,19 @@
         .accent-border {
             border: 2px solid #3498db !important;
         }
+        .rule-card {
+            border: 2px solid #3498db;
+            border-radius: 10px;
+            padding: 16px;
+            background: rgba(52, 152, 219, 0.06);
+        }
+        .banner {
+            display: inline-block;
+            background: rgba(52, 73, 94, 0.08);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
     </style>
 </head>
 <body>
@@ -95,6 +108,21 @@
                 </aside>
             </section>
 
+            <!-- New Roadmap for First Half -->
+            <section>
+                <h2>Roadmap for the First Half</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Semi‑automated migration as an LLM viability test</li>
+                    <li>Rules: <strong>no manual edits</strong>, <strong>no spaghetti</strong></li>
+                    <li>Progress to ~75% → stalled</li>
+                    <li><strong>Token‑intensive pass</strong> surprisingly works</li>
+                    <li>Then we make it <strong>systematic</strong></li>
+                </ul>
+                <aside class="notes">
+                    Set expectations for the narrative arc: constraints → stall → token‑intensive rescue → systematize.
+                </aside>
+            </section>
+
             <!-- Roadmap Slide -->
             <section>
                 <h2>Roadmap</h2>
@@ -113,7 +141,7 @@
 
             <!-- Slide 1: The "Why" - The Scientific Motivation -->
             <section>
-                <h2>Inverse modeling with automatic differentiation</h2>
+                <h2>Inverse Modeling with Auto-Diff</h2>
                 <div class="r-hstack" style="align-items: stretch;">
                     <div class="fragment subtle-border" style="width: 48%; border-radius: 10px; padding: 20px; margin-right: 2%; background: rgba(189, 195, 199, 0.1);">
                         <h4>Traditional Forward Simulation</h4>
@@ -146,7 +174,7 @@
 
             <!-- Slide 2: Introducing nanoBragg -->
             <section>
-                <h2>Case Study: nanoBragg → PyTorch (Why we needed orchestration)</h2>
+                <h2>Case: nanoBragg → PyTorch</h2>
                 <div style="margin-bottom: 20px; text-align: center;">
                     <p style="font-size: 0.95em; color: #34495e; margin-bottom: 15px;">
                         <strong>nanoBragg:</strong> X-ray diffraction simulation software for crystallography
@@ -188,6 +216,28 @@
 
                     During the migration, we encountered fundamental challenges that required rethinking the algorithms.
                     The next slides show specific examples of these challenges and how we solved them.
+                </aside>
+            </section>
+
+            <!-- Experiment Premise & Guardrails -->
+            <section>
+                <h2>Experiment Premise &amp; Guardrails</h2>
+                <h4 style="text-align:center; font-size:0.95em; margin-top:-10px;">Goal: test LLM‑based coding viability</h4>
+                <div class="r-hstack" style="align-items:flex-start; margin-top:18px;">
+                    <div class="rule-card" style="width:48%; margin-right:4%;">
+                        <h4 style="margin:0 0 8px 0;">Rule 1</h4>
+                        <p style="margin:0;">I will not edit code <strong>manually</strong>.</p>
+                    </div>
+                    <div class="rule-card" style="width:48%;">
+                        <h4 style="margin:0 0 8px 0;">Rule 2</h4>
+                        <p style="margin:0;">The codebase must remain <strong>maintainable</strong> (no spaghetti).</p>
+                    </div>
+                </div>
+                <div style="margin-top:16px;">
+                    <span class="banner">Success = tests pass <em>and</em> clarity holds. I orchestrate; the LLM writes code.</span>
+                </div>
+                <aside class="notes">
+                    Clarify "semi‑automated": you set constraints/specs/tests; the agent edits code.
                 </aside>
             </section>
 
@@ -346,7 +396,7 @@ F_cell = tricubic_interp(sub_Fhkl, h, k, l)</code></pre>
 
             <!-- Slide 3: The "Proof" & The "Problem" - Why Automation is Needed -->
             <section>
-                <h2>Verification and why automation helps</h2>
+                <h2>Verification: Gradcheck Enables Automation</h2>
                 <div class="r-hstack" style="align-items: flex-start;">
                     <div class="fragment" style="width: 60%; margin-right: 2%;">
                         <p style="font-size: 0.85em;">Gradients must match finite differences (gradcheck).</p>
@@ -373,7 +423,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                     </div>
                 </div>
                 <div class="fragment" style="margin-top: 30px; text-align: center;">
-                    <p style="font-size: 0.95em;">Binary pass/fail → easy to orchestrate.</p>
+                    <span class="banner">Binary pass/fail → easy to orchestrate.</span>
                 </div>
                 <aside class="notes">
                     Gradient verification through finite-difference checking is essential. The gradcheck function compares analytical gradients computed by automatic differentiation against numerical approximations.
@@ -485,7 +535,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 9: The Autonomous Approach -->
             <section>
-                <h2 style="font-size: 1.4em;">Spec-driven loop: Pick → Implement → Test</h2>
+                <h2 style="font-size: 1.4em;">From Stress Test → Systematic Method</h2>
 
                 <div style="display: flex; justify-content: center; align-items: center; height: 500px;">
                     <svg width="900" height="400" xmlns="http://www.w3.org/2000/svg">
@@ -502,7 +552,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                         <!-- Step 1: Pick work -->
                         <g class="fragment" data-fragment-index="1">
                             <rect x="50" y="160" width="180" height="80" fill="rgba(52, 152, 219, 0.1)" stroke="#3498db" stroke-width="2" rx="5"/>
-                            <text x="140" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">1. Pick Unit of Work</text>
+                            <text x="140" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">1. Select Failing Test</text>
                         </g>
 
                         <!-- Arrow 1->2 -->
@@ -513,7 +563,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                         <!-- Step 2: Agent implements -->
                         <g class="fragment" data-fragment-index="2">
                             <rect x="330" y="160" width="180" height="80" fill="rgba(39, 174, 96, 0.1)" stroke="#27ae60" stroke-width="2" rx="5"/>
-                            <text x="420" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">2. Agent Implements</text>
+                            <text x="420" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">2. Agent Implements (Guided by Spec)</text>
                         </g>
 
                         <!-- Arrow 2->3 -->
@@ -541,9 +591,9 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
                     </svg>
                 </div>
-                <p style="text-align: center; font-size: 0.85em; margin-top: -10px; color: #34495e;">
-                    Tests are the oracle; the spec guides changes.
-                </p>
+                <div style="text-align:center; margin-top:10px;">
+                    <span class="banner">Codify: spec + tests + guidelines + orchestration loop</span>
+                </div>
                 <aside class="notes">
                     This diagram shows the autonomous approach that finally worked.
 
@@ -566,42 +616,50 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- Slide 10: Challenges in Manual Migration -->
+            <!-- Slide: Where It Stalled (~75% Complete) -->
             <section>
-                <h2>Challenges in Manual Migration</h2>
-                <p style="text-align: center; font-size: 0.85em; margin-top: -20px;">Manual porting reached ~75% completion before progress stalled on complex bugs.</p>
+                <h2>Where It Stalled (~75% Complete)</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>LLM struggled to <strong>fix its own bugs</strong></li>
+                    <li>I lacked enough context to steer it effectively</li>
+                    <li>Risk: clarity drift (no manual cleanup allowed)</li>
+                    <li>Tests/specs existed—insufficient guidance at scale</li>
+                </ul>
+                <aside class="notes">
+                    Name 1–2 representative bug classes (e.g., geometry, convention mismatches) if useful.
+                </aside>
+            </section>
 
-                <div class="r-hstack" style="align-items: flex-start; margin-top: 30px;">
-                    <div style="width: 48%; margin-right: 2%;">
-                        <h4 style="color: #27ae60;">Foundation Established</h4>
-                        <ul style="font-size: 0.8em; line-height: 1.6;">
-                            <li>✓ Core physics ported to PyTorch</li>
-                            <li>✓ Vectorization implemented</li>
-                            <li>✓ Differentiability enabled for most parameters</li>
-                            <li>✓ ~200-test validation suite in place</li>
-                        </ul>
-                    </div>
-                    <div class="fragment" style="width: 48%;">
-                        <h4 style="color: #c0392b;">Key Blockers</h4>
-                        <ul style="font-size: 0.8em; line-height: 1.6;">
-                            <li><strong>Systematic geometric errors</strong> in non-orthogonal (triclinic) cases.</li>
-                            <li><strong>Convention Mismatches:</strong> Subtle differences in C vs. PyTorch coordinate systems.</li>
-                            <li><strong>Interdependent Failures:</strong> Fixing one test would break three others.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="fragment" style="margin-top: 30px; text-align: center;">
-                    <div style="display: inline-block; background: #fef9e7; border-left: 5px solid #f39c12; padding: 15px; border-radius: 6px;">
-                        <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
-                            The core challenge was not a single bug, but a high-dimensional error space where fixes had unintended side effects.
-                        </p>
-                    </div>
+            <!-- Capacity Stress Test: A Token‑Intensive Pass -->
+            <section>
+                <h2>Capacity Stress Test: A Token‑Intensive Pass</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Flood the context: repo, logs, guidance</li>
+                    <li>Enforce <strong>spec + tests</strong> as the oracle</li>
+                    <li>Constrain style/structure via <strong>dev guidelines</strong></li>
+                    <li>Gate on the <strong>full test suite</strong> (binary)</li>
+                    <li><strong>Outcome:</strong> progress resumed and converged</li>
+                </ul>
+                <div style="margin-top:14px;">
+                    <span class="banner">Without a good spec/guidelines, this would just burn tokens.</span>
                 </div>
                 <aside class="notes">
-                    Manual porting had established a solid foundation. The core physics was in PyTorch, it was vectorized, and we had approximately 200 tests in place. However, progress stalled at about 75% completion.
-                    The key blockers were systematic geometric errors in triclinic crystal systems, convention mismatches between C and PyTorch, and interdependent failures where fixes would cascade into new bugs.
-                    This wasn't a single bug problem - it was a high-dimensional error space where every change had unintended consequences.
+                    You can call it "the dumbest thing" verbally; slide uses neutral framing: a capacity stress test.
+                </aside>
+            </section>
+
+            <!-- Why the Token‑Intensive Pass Worked -->
+            <section>
+                <h2>Why the Token‑Intensive Pass Worked (Hypothesis)</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li><strong>Spec</strong> centralized correctness</li>
+                    <li><strong>Guidelines</strong> constrained the search space</li>
+                    <li><strong>Binary tests</strong> provided tight feedback loops</li>
+                    <li>More context reduced partial‑view errors</li>
+                    <li>Convergence improved despite no manual edits</li>
+                </ul>
+                <aside class="notes">
+                    The "discipline" (spec/guidelines/tests) is what made the brute‑force step tractable.
                 </aside>
             </section>
 
@@ -637,7 +695,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 12: Autonomous Implementation Results -->
             <section>
-                <h2>Autonomous Implementation Results</h2>
+                <h2>Results: Sustained Progress Under Constraints</h2>
                 <div class="r-hstack" style="align-items: center;">
                     <!-- The Loop Diagram -->
                     <div style="width: 60%; margin-right: 2%;">
@@ -654,13 +712,15 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                     </div>
                     <!-- The Results -->
                     <div class="fragment" style="width: 38%;">
-                        <h4 style="color: #27ae60;">Results</h4>
+                        <h4 style="color: #27ae60;">Outcomes</h4>
                         <div style="background: rgba(39, 174, 96, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #27ae60;">
-                            <ul style="font-size: 0.8em; line-height: 1.6; margin: 0;">
-                                <li>✓ Sustained autonomous progress over several hours without requiring manual intervention or rollbacks.</li>
-                                <li>✓ Resolved persistent geometric and convention errors.</li>
+                            <ul style="font-size: 0.9em; line-height: 1.8; margin: 0;">
+                                <li>No manual edits; <strong>quality guardrails held</strong></li>
+                                <li>~75% stall → <strong>completion</strong> with token‑intensive pass</li>
+                                <li><strong>Full test suite</strong> green; no rollbacks</li>
                             </ul>
                         </div>
+                        <p style="font-size:0.8em; color:#7f8c8d; margin-top:8px;">(Optional) C↔Torch correlation ≈ 0.999</p>
                     </div>
                 </div>
                 <aside class="notes">
@@ -695,6 +755,9 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 <div class="fragment" style="margin-top: 30px; text-align: center;">
                     <p style="font-size: 0.9em;">These principles—<strong>declarative goals, high-agency primitives, and an observable process</strong>—are the foundation of our orchestration framework.</p>
                 </div>
+                <div style="text-align:center; margin-top:14px;">
+                    <span class="banner">These conditions should be a product, not a stunt.</span>
+                </div>
                 <aside class="notes">
                     Analysis of the success revealed three key principles for scalable agentic workflows.
                     First, declarative goals over imperative scripts. We provided a formal definition of correctness through specs and tests, not step-by-step instructions.
@@ -706,7 +769,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 14: From a Loop to a Framework -->
             <section>
-                <h2>From a Loop to a Framework: The Need for Orchestration</h2>
+                <h2>From One-Off Loop → Framework</h2>
                 <div class="r-hstack" style="align-items: flex-start;">
                     <div style="width: 48%; margin-right: 2%;">
                         <h4 style="color: #27ae60;">The "Ralph" Loop: A Powerful Proof-of-Concept</h4>
@@ -741,14 +804,14 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 12: The Insight: Orchestrate Agents, Not APIs -->
             <section>
-                <h2>The Insight: Orchestrate Agents, Not APIs</h2>
+                <h2>Orchestrate CLI Agents, Not Raw APIs</h2>
                 <p style="text-align: center; font-size: 0.85em; margin-top: -20px;">We were thinking at the wrong level of abstraction. We don't need to *build* agents; we need to *harness* them.</p>
 
                 <div style="font-size: 0.8em; margin-top: 30px;">
                     <!-- Level 1: Raw API -->
                     <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(192, 57, 43, 0.08); margin-bottom:15px; border: 1px solid #e74c3c;">
                         <strong>Level 1: Raw LLM API (e.g., OpenAI API)</strong><br>
-                        A brain in a jar. It can generate text, but it can't read files, run tests, or see results. All agency must be built from scratch.
+                        Raw LLM APIs lack file/test agency.
                     </div>
 
                     <!-- Level 2: CLI Agent -->
@@ -772,7 +835,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 13: The Design: Make Everything Observable with the Unix Philosophy -->
             <section>
-                <h2>The Design: Make Everything Observable with the Unix Philosophy</h2>
+                <h2>Design: Files for State & I/O (Unix-style)</h2>
                 <div class="r-hstack" style="align-items: center; margin-top: 40px; font-size: 0.8em;">
                     <!-- Opaque Box -->
                     <div class="fragment" style="width: 48%; text-align: center;">
@@ -782,7 +845,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 │ Opaque Callbacks │
 │ & Internal State │
 └──────────────────┘
-When it fails: ¯\_(ツ)_/¯
+Opaque callbacks & internal state → hard to debug
                         </code></pre>
                     </div>
                     <!-- Unix Pipeline -->
@@ -791,13 +854,24 @@ When it fails: ¯\_(ツ)_/¯
                         <pre><code class="plaintext">
 cat prompt.md | agent | tee agent.log | test_runner
                         </code></pre>
-                        <p style="margin-top: 10px;">Every step is a simple tool. Every connection is a text stream or a file. This is inherently <strong>reproducible, debuggable, and scalable.</strong></p>
+                        <p style="margin-top: 10px;">Plain text + files → diffable & replayable.</p>
                     </div>
                 </div>
                 <aside class="notes">
                     So, how do you orchestrate these powerful CLI agents reliably? We took inspiration from the 50-year-old Unix philosophy. Instead of complex, opaque API calls and internal state, our framework treats every agent as a simple command-line tool.
                     The input is a text file. The output is text to standard out. The state is stored in files on disk.
                     This makes the entire process transparent and debuggable. You can log every interaction, `diff` the state between runs, and perfectly reproduce any step. It's a battle-tested approach for building robust, complex systems.
+                </aside>
+            </section>
+
+            <!-- Bridge Slide: From Token-Intensive Rescue to Repeatable System -->
+            <section>
+                <h2>From Token‑Intensive Rescue → Repeatable System</h2>
+                <p style="text-align:center; font-size:0.95em;">
+                    We productized the winning loop with <strong>clear contracts</strong>: spec, tests, guidelines, and an orchestrator you can program.
+                </p>
+                <aside class="notes">
+                    Bridge explicitly into the DSL: we now need deterministic, observable workflows that enforce those contracts.
                 </aside>
             </section>
 
