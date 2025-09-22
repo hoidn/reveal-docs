@@ -784,12 +784,12 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                     </div>
 
                     <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(243, 156, 18, 0.1); margin-bottom:15px; border: 1px solid #f39c12;">
-                        <strong>Level 2: CLI agent (e.g., claude, Codex)</strong><br>
-                        A self‑contained developer: file I/O, test execution, iteration.
+                        <strong>Level 2: CLI agent (e.g., claude, Codex, gpt, local models)</strong><br>
+                        A self‑contained developer: file I/O, test execution, iteration. Swap anytime.
                     </div>
 
                     <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(39, 174, 96, 0.1); border: 1px solid #27ae60;">
-                        <strong>Level 3: Workflow runner (YAML DSL)</strong><br>
+                        <strong>Level 3: Workflow runner (YAML config)</strong><br>
                         Describe goals and checks; it runs agents/commands and captures results.
                     </div>
                 </div>
@@ -801,52 +801,46 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- Slide 13: The Design: Make Everything Observable with the Unix Philosophy -->
+            <!-- Why orchestrate CLIs not APIs -->
             <section>
-                <h2>Design: Files for State & I/O (Unix-style)</h2>
-                <div class="r-hstack" style="align-items: center; margin-top: 40px; font-size: 0.8em;">
-                    <!-- Opaque Box -->
-                    <div class="fragment" style="width: 48%; text-align: center;">
-                        <h4>Typical Agentic Libraries</h4>
-                        <pre><code class="plaintext">
-┌──────────────────┐
-│ Opaque Callbacks │
-│ & Internal State │
-└──────────────────┘
-Opaque callbacks & internal state → hard to debug
-                        </code></pre>
-                    </div>
-                    <!-- Unix Pipeline -->
-                    <div class="fragment" style="width: 48%; text-align: center;">
-                        <h4>Our Text-Based Approach</h4>
-                        <pre><code class="plaintext">
-cat prompt.md | agent | tee agent.log | test_runner
-                        </code></pre>
-                        <p style="margin-top: 10px;">Plain text + files → diffable & replayable.</p>
-                    </div>
+                <h2>Why not just use LangChain?</h2>
+                <div style="margin-top: 30px;">
+                    <pre><code class="python" data-trim style="font-size: 0.7em;">
+# LangChain: build agency from scratch
+loader = TextLoader("file.py")
+chain = LLMChain(
+    llm=ChatOpenAI(),
+    prompt=PromptTemplate(...),
+    callbacks=[StreamingCallback(), ErrorCallback()],
+    memory=ConversationBufferMemory()
+)
+result = chain.run({"task": "fix the bug"})
+# Now implement: retries, file writes, test running, rollback...
+                    </code></pre>
+
+                    <pre><code class="bash" data-trim style="font-size: 0.7em; margin-top: 20px;">
+# CLI agent: already has agency
+claude "fix the bug in file.py"
+# Done. It reads files, runs tests, retries, shows diffs.
+                    </code></pre>
+
+                    <p style="text-align: center; font-size: 0.85em; margin-top: 20px;">
+                        LLMs and CLIs both speak text natively.
+                    </p>
                 </div>
                 <aside class="notes">
-                    So, how do you orchestrate these powerful CLI agents reliably? We took inspiration from the 50-year-old Unix philosophy. Instead of opaque API calls and internal state, our framework treats every agent as a simple command-line tool.
-                    The input is a text file. The output is text to standard out. The state is stored in files on disk.
-                    This makes the entire process transparent and debuggable. You can log every interaction, `diff` the state between runs, and perfectly reproduce any step. It's a battle-tested approach for building robust systems.
+                    The real question: why not use LangChain or similar libraries?
+                    With LangChain, you're building agency from scratch - file I/O, retries, error handling, test execution.
+                    CLI agents like claude already have all that built in. They're complete development environments.
+                    When something goes wrong, you can inspect files and logs instead of debugging callback chains.
+                    For LLM orchestration, text is the natural interface - and CLIs are how we work with text.
                 </aside>
             </section>
 
-            <!-- Bridge Slide: From Context-Saturated Rescue to Repeatable System -->
-            <section>
-                <h2>From Context‑Saturated Rescue → Repeatable System</h2>
-                <p style="text-align:center; font-size:0.95em;">
-                    We turned the winning loop into a system with <strong>clear contracts</strong>: spec, tests, guidelines, and a programmable orchestrator.
-                </p>
-                <aside class="notes">
-                    Bridge to the DSL: we need deterministic, observable workflows that enforce the contracts (spec, tests, guidelines).
-                    The winning loop needs to become systematic, not just a one-off script.
-                </aside>
-            </section>
 
             <!-- Slide 14: The Framework: A YAML DSL for Agent Orchestration -->
             <section>
-                <h2>YAML Workflow DSL: Test → Analyze → Implement → Re-test</h2>
+                <h2>YAML DSL</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
                     <div style="width: 55%; margin-right: 2%;">
                         <h4 style="font-size: 1em;">Test-Fix Loop Example</h4>
@@ -941,7 +935,7 @@ steps:
 
             <!-- Slide (NEW): Glossary - Core DSL Concepts -->
             <section>
-                <h2>Glossary: Core DSL Concepts (v1.1/1.1.1)</h2>
+                <h2>Glossary: Core DSL Concepts</h2>
                 <div style="font-size: 0.9em; line-height: 2.2;">
                     <ul style="list-style: none; padding: 0;">
                         <li><strong>Workflow</strong> — A YAML file describing a run (versioned, strictly validated)</li>
@@ -962,9 +956,9 @@ steps:
                 </aside>
             </section>
 
-            <!-- Slide 16: Example: Quality Check with JSON Output -->
+            <!-- Slide 16: Example: Quality Check -->
             <section>
-                <h2>Example: Quality Check with JSON Output</h2>
+                <h2>Example: Quality Check</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
                     <div style="width: 55%; margin-right: 2%;">
                         <h4 style="font-size: 1em;">Build and Check</h4>
