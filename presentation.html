@@ -91,9 +91,113 @@
     <div class="reveal">
         <div class="slides">
 
+            <!-- Intro: Why differentiable simulators @ SLAC / LCLS -->
+            <section>
+                <h2>Why differentiable simulators @ SLAC / LCLS</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li><strong>Scientific value:</strong> inverse problems (fit structure/fields), uncertainty estimates, and fast feedback during beamtime</li>
+                    <li><strong>Operational value:</strong> higher throughput decisions (tuning, targeting, triage) from limited experiment time</li>
+                    <li><strong>Engineering cost:</strong> migrate trusted C/Fortran/HPC codes into AD frameworks <em>without</em> losing fidelity or speed</li>
+                    <li><strong>Gap:</strong> this is harder than code translation; it often needs algorithmic redesign for gradients</li>
+                </ul>
+                <div style="margin-top:12px; text-align:center;">
+                    <span class="banner">Value ↑ → engineering burden ↑ → we need help (tests, automation, and sometimes LLMs)</span>
+                </div>
+            </section>
+
+            <!-- SLAC Slide 3: Scanning Coherent Diffractive Imaging -->
+            <section>
+                <h2 style="font-size: 1.3em;">Example 1: Scanning CDI reconstruction</h2>
+                <div style="margin-top: 20px;">
+                    <div class="r-hstack" style="align-items: flex-start; justify-content: space-between;">
+                        <div style="width: 48%;">
+                            <ul style="font-size: 0.75em; line-height: 1.6;">
+                                <li>Avoids optics performance limitations → diffraction-limited imaging with X-rays</li>
+                                <li>Solves the phase problem using overlap constraints</li>
+                                <li style="margin-top: 15px;">
+                                    <strong>Optics-based imaging:</strong> ~50 nm resolution<br>
+                                    <strong>CDI:</strong> &lt;10 nm (APS-Velociprobe, PSI)
+                                </li>
+                            </ul>
+                        </div>
+                        <div style="width: 48%;">
+                            <img src="image42.png" alt="CDI Setup" style="width: 100%; max-height: 250px; object-fit: contain;">
+                            <img src="image43.jpeg" alt="CDI Results" style="width: 100%; max-height: 180px; object-fit: contain; margin-top: 10px;">
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    CDI provides diffraction-limited imaging without optics limitations.
+                    Achieves sub-10nm resolution compared to ~50nm for optics-based approaches.
+                </aside>
+            </section>
+
+            <!-- SLAC Slide 4: The computational challenge -->
+            <section>
+                <h2 style="font-size: 1.3em;">The challenge: iterative phase retrieval is expensive</h2>
+                <div style="margin-top: 15px;">
+                    <div style="font-size: 0.75em;">
+                        <p style="font-size: 0.85em;"><strong>Reconstruction is constraint-driven:</strong></p>
+                        <ul style="line-height: 1.5;">
+                            <li>Intensity-matching in reciprocal space</li>
+                            <li>Real-space constraints (e.g. shrink-wrapping, overlaps)</li>
+                            <li>Nonconvex optimization; converges in ≤1000 iterations</li>
+                        </ul>
+
+                        <div style="margin-top: 20px; background: rgba(231, 76, 60, 0.1); padding: 15px; border-radius: 8px;">
+                            <p style="margin: 0; font-weight: bold; font-size: 0.9em;">Computational cost:</p>
+                            <ul style="margin-top: 8px; font-size: 0.85em;">
+                                <li>Up to 2000 2D FFTs per diffraction image, per optimization run</li>
+                                <li>Up to 2 million images per sample (high-res ptycho-tomography)</li>
+                            </ul>
+                            <p style="margin-top: 12px; text-align: center; font-size: 0.95em; color: #c0392b;">
+                                30 kHz readout rate → 10,000 A100 GPUs?
+                            </p>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-around; margin-top: 15px;">
+                        <img src="image44.png" alt="Phase retrieval" style="height: 100px;">
+                        <img src="image46.png" alt="Computational flow" style="height: 100px;">
+                        <img src="image45.png" alt="Results" style="height: 100px;">
+                    </div>
+                </div>
+                <aside class="notes">
+                    Phase retrieval requires massive computation - thousands of FFTs per image.
+                    With modern detector speeds, this would require 10,000 GPUs to keep up.
+                </aside>
+            </section>
+
+            <!-- SLAC Slide 9: Physics-Informed Neural Networks -->
+            <section>
+                <h2 style="font-size: 1.3em;">Physics-Informed Neural networks for generalizable reconstruction</h2>
+                <div style="margin-top: 15px;">
+                    <div class="r-hstack" style="align-items: flex-start;">
+                        <div style="width: 55%; margin-right: 3%;">
+                            <h4 style="font-size: 0.85em; color: #2980b9;">Basic idea:</h4>
+                            <p style="font-size: 0.75em;">Incorporating diffraction physics as architectural constraints</p>
+
+                            <ul style="font-size: 0.7em; line-height: 1.5; margin-top: 20px;">
+                                <li>Neural networks with physical constraints turn a hard optimization problem into single-pass inference</li>
+                                <li>&gt;100x higher throughput than conventional reconstruction</li>
+                                <li>Image quality below state of the art but <em>good enough</em> for many fast-feedback applications</li>
+                                <li>Differentiable simulation of diffraction physics enables self-supervised training</li>
+                            </ul>
+
+                        </div>
+                        <div style="width: 42%;">
+                            <img src="image53.png" alt="Physics-informed network architecture" style="width: 100%; max-height: 400px; object-fit: contain;">
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    Physics-informed neural networks show promise but face scaling challenges.
+                    Current limitations include resolution constraints and limited model capacity.
+                </aside>
+            </section>
+
             <!-- Hook Slide: Interactive diffuse scattering prediction -->
             <section>
-                <h2 style="font-size: 1.2em;">Eryx: Diffuse scattering pump probe simulation</h2>
+                <h2 style="font-size: 1.2em;">Example 2: Modeling collective motions in protein crystals</h2>
                 <p style="text-align: center; font-size: 0.7em; margin-top: -5px; color: #7f8c8d;">
                     Peck, Lane, Poitevin (2023)
                 </p>
@@ -126,11 +230,11 @@
             <!-- Roadmap Slide -->
             <section>
                 <h2>Roadmap</h2>
-                <div style="font-size: 1.1em; line-height: 2.5;">
+                <div style="font-size: 0.95em; line-height: 2.2;">
                     <ul style="list-style: none; padding: 0;">
                         <li><strong>Differentiable simulation</strong> — From forward-only to gradient-based optimization</li>
-                        <li><strong>Automation needs</strong> — Why manual migration hit limits</li>
-                        <li><strong>Spec-driven loop</strong> — Tests as oracle for autonomous work</li>
+                        <li><strong>Automation needs</strong> — The benefits and traps of using LLM tools interactively</li>
+                        <li><strong>Spec-driven loop</strong> — Engineering effort happens upfront; tests as feedback for autonomous iterations</li>
                         <li><strong>Orchestration motivation</strong> — From one-off to reproducible framework</li>
                     </ul>
                 </div>
@@ -173,14 +277,14 @@
             <section>
                 <h2>Case: nanoBragg → PyTorch</h2>
                 <div style="margin-bottom: 20px; text-align: center;">
-                    <p style="font-size: 0.95em; color: #34495e; margin-bottom: 15px;">
+                    <p style="font-size: 0.85em; color: #34495e; margin-bottom: 10px;">
                         <strong>nanoBragg (James Holton et al.):</strong> X-ray diffraction simulation software for crystallography
                     </p>
                 </div>
                 <div class="r-hstack" style="align-items: flex-start;">
                     <div class="fragment" data-fragment-index="1" style="width: 48%; margin-right: 2%;">
-                        <h4 style="color: #2980b9; font-size: 1em;">Original C Implementation</h4>
-                        <ul style="font-size: 0.8em; color: #2c3e50; line-height: 1.6;">
+                        <h4 style="color: #2980b9; font-size: 0.9em;">Original C Implementation</h4>
+                        <ul style="font-size: 0.75em; color: #2c3e50; line-height: 1.5;">
                             <li>Computes X-ray scattering from molecular structures</li>
                             <li>Generates detector images with photon intensities</li>
                             <li>Models crystal orientation, beam parameters</li>
@@ -188,8 +292,8 @@
                         </ul>
                     </div>
                     <div class="fragment" data-fragment-index="2" style="width: 48%;">
-                        <h4 style="color: #27ae60; font-size: 1em;">Migration Challenges</h4>
-                        <ul style="font-size: 0.8em; color: #2c3e50; line-height: 1.6;">
+                        <h4 style="color: #27ae60; font-size: 0.9em;">Migration Challenges</h4>
+                        <ul style="font-size: 0.75em; color: #2c3e50; line-height: 1.5;">
                             <li>Physics functions with singularities (sincg)</li>
                             <li>Discrete operations (array indexing, rounding)</li>
                             <li>3D rotations and interpolations</li>
@@ -299,95 +403,6 @@ def sincg(u: torch.Tensor, N: torch.Tensor):
                     The limit equals N times a sign factor that depends on whether n(N-1) is odd or even.
 
                     This example perfectly illustrates that making code differentiable isn't just about syntax translation - it requires deep mathematical understanding and explicit handling of edge cases that C code might handle implicitly or incorrectly.
-                </aside>
-            </section>
-
-            <!-- Slide 3: Algorithmic Adaptations for Differentiability -->
-            <section>
-                <h2>Algorithmic Adaptations</h2>
-                <div style="margin-bottom: 15px;">
-                    <p style="font-size: 0.9em; text-align: center;">Structure factor lookup: From discrete indexing to continuous interpolation</p>
-                </div>
-                <div class="r-hstack" style="align-items: flex-start;">
-                    <div style="width: 48%; margin-right: 2%;">
-                        <h4 style="color: #c0392b;">C: Nearest-Neighbor Lookup</h4>
-                        <pre class="fragment" data-fragment-index="1"><code class="c" data-trim style="font-size: 0.85em;">
-// Round Miller indices to nearest integer
-h0 = ceil(h - 0.5);
-k0 = ceil(k - 0.5);
-l0 = ceil(l - 0.5);
-
-// Direct array lookup
-F_cell = Fhkl[h0][k0][l0];</code></pre>
-                        <div class="fragment" data-fragment-index="2" style="margin-top: 15px; text-align: center;">
-                            <svg width="200" height="150" style="border: 1px solid #ddd; border-radius: 4px;">
-                                <rect x="20" y="100" width="30" height="30" fill="#e74c3c"/>
-                                <rect x="50" y="70" width="30" height="60" fill="#e74c3c"/>
-                                <rect x="80" y="50" width="30" height="80" fill="#e74c3c"/>
-                                <rect x="110" y="90" width="30" height="40" fill="#e74c3c"/>
-                                <rect x="140" y="60" width="30" height="70" fill="#e74c3c"/>
-                                <text x="95" y="145" font-size="12" text-anchor="middle">Discrete Steps</text>
-                            </svg>
-                        </div>
-                        <p class="fragment" data-fragment-index="3" style="font-size: 0.8em; color: #7f8c8d; margin-top: 10px;">
-                            ❌ Gradient is zero almost everywhere
-                        </p>
-                    </div>
-                    <div style="width: 48%;">
-                        <h4 style="color: #27ae60;">PyTorch: Tricubic Interpolation</h4>
-                        <pre class="fragment" data-fragment-index="1"><code class="python" data-trim style="font-size: 0.85em;">
-# Get 4×4×4 grid around (h,k,l)
-h_flr = torch.floor(h).long()
-k_flr = torch.floor(k).long()
-l_flr = torch.floor(l).long()
-
-# Smooth interpolation of 64 neighbors
-sub_Fhkl = self.hkl_data[h_idx-1:h_idx+3,
-                         k_idx-1:k_idx+3,
-                         l_idx-1:l_idx+3]
-F_cell = tricubic_interp(sub_Fhkl, h, k, l)</code></pre>
-                        <div class="fragment" data-fragment-index="2" style="margin-top: 15px; text-align: center;">
-                            <svg width="200" height="150" style="border: 1px solid #ddd; border-radius: 4px;">
-                                <path d="M 20,100 Q 35,70 50,70 T 80,50 T 110,90 T 140,60 T 170,70"
-                                      stroke="#27ae60" stroke-width="3" fill="none"/>
-                                <circle cx="20" cy="100" r="3" fill="#27ae60"/>
-                                <circle cx="50" cy="70" r="3" fill="#27ae60"/>
-                                <circle cx="80" cy="50" r="3" fill="#27ae60"/>
-                                <circle cx="110" cy="90" r="3" fill="#27ae60"/>
-                                <circle cx="140" cy="60" r="3" fill="#27ae60"/>
-                                <circle cx="170" cy="70" r="3" fill="#27ae60"/>
-                                <text x="95" y="145" font-size="12" text-anchor="middle">Smooth Interpolation</text>
-                            </svg>
-                        </div>
-                        <p class="fragment" data-fragment-index="3" style="font-size: 0.8em; color: #27ae60; margin-top: 10px;">
-                            ✓ Continuous gradients everywhere<br>
-                            ✓ Physically meaningful smoothness
-                        </p>
-                    </div>
-                </div>
-                <div class="fragment" data-fragment-index="4" style="margin-top: 25px; text-align: center;">
-                    <div style="display: inline-block; background: linear-gradient(90deg, #3498db, #9b59b6); padding: 2px; border-radius: 8px;">
-                        <div style="background: white; padding: 10px; border-radius: 6px;">
-                            <p style="font-size: 0.85em; margin: 0; color: #2c3e50;">
-                                <strong>Paradigm Shift:</strong> Not just syntax translation but fundamental algorithmic redesign.<br>
-                                From discrete lookups (non-differentiable) to continuous interpolation (fully differentiable).
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <aside class="notes">
-                    This example shows a fundamental paradigm shift required for differentiability.
-
-                    The C code uses nearest-neighbor lookup - it rounds the continuous Miller indices to integers and directly indexes into an array.
-                    This is fast and simple, but the gradient is zero almost everywhere with undefined jumps at boundaries.
-
-                    The PyTorch implementation replaces this with tricubic interpolation - it considers a 4x4x4 grid of surrounding points and computes a smooth weighted average.
-                    This creates a continuous, differentiable function with well-defined gradients everywhere.
-
-                    This isn't just a mechanical translation - it's a complete algorithmic redesign. It requires understanding that we need continuity for gradients to flow.
-                    This is analogous to how modern ML models use differentiable sampling instead of discrete pixel lookups.
-
-                    The parallel testing we showed earlier validates that this algorithmic change still produces scientifically accurate results while enabling gradient-based optimization.
                 </aside>
             </section>
 
@@ -532,16 +547,12 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
 <!-- Slide: Where It Stalled -->
             <section>
-                <h2>Where It Stalled (≈75%) — What Blocked Progress</h2>
+                <h2>Where It Stalled (≈75%)</h2>
                 <ul style="font-size:0.95em; line-height:1.8;">
                     <li>Recurring bugs: pixel coordinate frame, unit conversions, detector mode switches</li>
                     <li>Edge cases: <code>sincg</code> limits & singularities; discrete lookups breaking gradients</li>
-                    <li>Insufficient context per step → local fixes regressed elsewhere</li>
-                    <li>Constraint pressure: no hand edits; readability required</li>
+                    <li>Insufficient source of truth on intended behaviors; many test regressions</li>
                 </ul>
-                <div style="margin-top:14px;">
-                    <span class="banner">Symptoms: flapping tests and slow local convergence.</span>
-                </div>
                 <aside class="notes">
                     Manual porting had established a solid foundation but stalled at specific technical blockers.
                     Pixel coordinate conventions, unit system errors, and detector mode switching created cascading failures.
@@ -549,24 +560,23 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-
-            <!-- Slide 11: A Test of Autonomous Implementation -->
+<!-- Slide 11: A Test of Autonomous Implementation -->
             <section>
-                <h2>A Test of Autonomous Implementation</h2>
+                <h2>Removing the Human From the Loop</h2>
 
                 <div style="margin-top: 40px;">
                     <div style="font-size: 0.85em; line-height: 1.7;">
                         <div class="fragment" style="display: flex; align-items: center; margin-bottom: 15px;">
                             <div style="font-size: 2em; margin-right: 20px; color: #3498db;">1</div>
-                            <div><strong>Formal Specification:</strong> A machine-readable spec (spec-a-core.md) provided the mathematical ground truth for the physics, decoupled from C implementation details.</div>
+                            <div><strong>Behavioral spec:</strong> A 600-line description of the program's physical models and external behavior, plus general instructions (e.g. "avoid these non-differentiable operations in PyTorch").</div>
                         </div>
                         <div class="fragment" style="display: flex; align-items: center; margin-bottom: 15px;">
                             <div style="font-size: 2em; margin-right: 20px; color: #3498db;">2</div>
-                            <div><strong>Autonomous Agent:</strong> A CLI-based agent (claude) with full repository access was used as the implementation primitive.</div>
+                            <div><strong>Autonomous loop:</strong> A CLI-based agent (claude) with full repository access was used as the implementation primitive.</div>
                         </div>
                         <div class="fragment" style="display: flex; align-items: center;">
                             <div style="font-size: 2em; margin-right: 20px; color: #3498db;">3</div>
-                            <div><strong>Binary Test Oracle:</strong> The existing test suite served as a black-box oracle. The agent's sole objective was to achieve a <code>pytest</code> exit code of 0 after completing a unit of work.</div>
+                            <div><strong>Test oracle:</strong> Small work increments; tests must pass at the end of each iteration.</div>
                         </div>
                     </div>
                 </div>
@@ -584,7 +594,58 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 <h2>Outcome: Random-walk to green</h2>
                 <div class="r-hstack" style="align-items: center;">
                     <div style="width: 60%; margin-right: 2%;">
-                        <!-- keep loop SVG if wanted -->
+                        <svg width="100%" height="350" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Loop arrow -->
+                            <defs>
+                                <marker id="arrowhead2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                    <polygon points="0 0, 10 3, 0 6" fill="#3498db" />
+                                </marker>
+                            </defs>
+
+                            <!-- Main loop circle -->
+                            <ellipse cx="450" cy="200" rx="380" ry="180" fill="none" stroke="#3498db" stroke-width="3" stroke-dasharray="5,5" opacity="0.3"/>
+
+                            <!-- Step 1: Pick work -->
+                            <g class="fragment" data-fragment-index="1">
+                                <rect x="50" y="160" width="180" height="80" fill="rgba(52, 152, 219, 0.1)" stroke="#3498db" stroke-width="2" rx="5"/>
+                                <text x="140" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">1. Select unit of work</text>
+                            </g>
+
+                            <!-- Arrow 1->2 -->
+                            <g class="fragment" data-fragment-index="2">
+                                <path d="M 230 200 L 320 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead2)"/>
+                            </g>
+
+                            <!-- Step 2: Agent implements -->
+                            <g class="fragment" data-fragment-index="2">
+                                <rect x="330" y="160" width="180" height="80" fill="rgba(39, 174, 96, 0.1)" stroke="#27ae60" stroke-width="2" rx="5"/>
+                                <text x="420" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">2. Agent Implements</text>
+                                <text x="420" y="220" font-size="14" text-anchor="middle" fill="#2c3e50">(Guided by Spec)</text>
+                            </g>
+
+                            <!-- Arrow 2->3 -->
+                            <g class="fragment" data-fragment-index="3">
+                                <path d="M 510 200 L 600 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead2)"/>
+                            </g>
+
+                            <!-- Step 3: Run tests -->
+                            <g class="fragment" data-fragment-index="3">
+                                <rect x="610" y="160" width="180" height="80" fill="rgba(230, 126, 34, 0.1)" stroke="#e67e22" stroke-width="2" rx="5"/>
+                                <text x="700" y="190" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">3. Run Full Test Suite</text>
+                                <text x="700" y="215" font-size="14" text-anchor="middle" fill="#34495e">binary pass/fail</text>
+                            </g>
+
+                            <!-- Decision diamond and loop back -->
+                            <g class="fragment" data-fragment-index="4">
+                                <!-- Loop back arrow for failure -->
+                                <path d="M 700 240 Q 700 320, 450 320 Q 330 320, 330 240"
+                                      stroke="#e74c3c" stroke-width="2" fill="none" marker-end="url(#arrowhead2)" stroke-dasharray="3,3"/>
+                                <text x="450" y="340" font-size="14" text-anchor="middle" fill="#c0392b">If failing: iterate</text>
+
+                                <!-- Success indicator -->
+                                <text x="700" y="140" font-size="14" text-anchor="middle" fill="#27ae60" font-weight="600">✓ All tests pass</text>
+                            </g>
+                        </svg>
                     </div>
                     <div class="fragment" style="width: 38%;">
                         <h4 style="color: #27ae60;">Outcomes</h4>
@@ -608,29 +669,25 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
             <section>
                 <h2>What We Learned</h2>
 
-                <div style="margin-top: 30px; font-size: 0.85em;">
-                    <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                <div style="margin-top: 15px; font-size: 0.65em;">
+                    <div class="fragment" style="background: #ecf0f1; padding: 8px; border-radius: 8px; margin-bottom: 10px;">
                         <h4 style="margin-top:0; color: #2980b9;">1. Declarative Goals over Imperative Scripts</h4>
-                        <p style="margin:0;">Tests define correctness. Spec explains the physics.</p>
+                        <p style="margin:0;">Tests define correctness. Spec explains the physics and all other externally-visible behavior.</p>
                     </div>
 
-                    <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <div class="fragment" style="background: #ecf0f1; padding: 8px; border-radius: 8px; margin-bottom: 10px;">
                         <h4 style="margin-top:0; color: #2980b9;">2. High-Agency Primitives (CLI Agents)</h4>
                         <p style="margin:0;">We treat capable CLI agents (<code>claude</code>, Codex) as our core primitive. This allows us to orchestrate complete "developer" capabilities—like file I/O and test execution—instead of building that agency from scratch using low-level APIs.</p>
                     </div>
 
-                    <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px;">
-                        <h4 style="margin-top:0; color: #2980b9;">3. Observable State & Communication via Filesystem</h4>
-                        <p style="margin:0;">By using files and standard streams for all communication, the entire process was transparent. We could debug the *automation*, not just the code.</p>
+                    <div class="fragment" style="background: #ecf0f1; padding: 8px; border-radius: 8px;">
+                        <h4 style="margin-top:0; color: #2980b9;">3. Idempotent loop via files</h4>
+                        <p style="margin:0;">
+                            Each iteration updates the same state-tracking files without altering their format.
+                        </p>
                     </div>
                 </div>
 
-                <div class="fragment" style="margin-top: 30px; text-align: center;">
-                    <p style="font-size: 0.9em;">These principles—<strong>declarative goals, high-agency primitives, and an observable process</strong>—are the foundation of our orchestration framework.</p>
-                </div>
-                <div style="text-align:center; margin-top:14px;">
-                    <span class="banner">These conditions should be a product, not a stunt.</span>
-                </div>
                 <aside class="notes">
                     Analysis of the success revealed three key principles for scalable agentic workflows.
                     First, declarative goals over imperative scripts. We provided a formal definition of correctness through specs and tests, not step-by-step instructions.
@@ -739,7 +796,7 @@ claude "fix the bug in file.py"
 
             <!-- Slide 14: The Framework: A YAML DSL for Agent Orchestration -->
             <section>
-                <h2>YAML DSL</h2>
+                <h2>YAML orchestrator</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
                     <div style="width: 55%; margin-right: 2%;">
                         <h4 style="font-size: 1em;">Test-Fix Loop Example</h4>
@@ -798,9 +855,9 @@ steps:
                 </aside>
             </section>
 
-            <!-- Slide 15: From Loop to Framework: Design Principles -->
+            <!-- Slide 15: Why build a framework -->
             <section>
-                <h2>From Loop to Framework: Design Principles</h2>
+                <h2>Why build a framework</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 30px;">
                     <div style="width: 48%; margin-right: 2%;">
                         <h4 style="color: #c0392b;">Ad hoc loops</h4>
@@ -835,7 +892,7 @@ steps:
             <!-- Slide (NEW): Glossary - Core DSL Concepts -->
             <section>
                 <h2>Glossary: Core DSL Concepts</h2>
-                <div style="font-size: 0.9em; line-height: 2.2;">
+                <div style="font-size: 0.8em; line-height: 2.0;">
                     <ul style="list-style: none; padding: 0;">
                         <li><strong>Workflow</strong> — A YAML file describing a run (versioned, strictly validated)</li>
                         <li><strong>Step</strong> — One action: <code>provider</code> or <code>command</code> or <code>wait_for</code></li>
@@ -898,10 +955,10 @@ steps:
             <!-- Slide (NEW): Anatomy of a Workflow -->
             <section>
                 <h2 style="font-size: 1.4em;">The DSL: Anatomy of a Workflow</h2>
-                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
+                <h4 style="text-align: center; font-size: 0.8em; margin-top: -20px;">
                     A simple structure: Declarations on top, execution sequence on the bottom.
                 </h4>
-                <pre><code class="yaml" data-trim style="font-size: 0.75em; max-height: 400px;">
+                <pre><code class="yaml" data-trim style="font-size: 0.55em; max-height: 340px;">
 # ----------------------------------
 # (1) Declarative Section
 # ----------------------------------
@@ -929,7 +986,7 @@ steps:
     provider: claude  # Invokes the 'claude' template
     input_file: "prompts/analyze.md"
                 </code></pre>
-                <div class="r-hstack" style="align-items: flex-start; margin-top: 15px; font-size: 0.8em;">
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 10px; font-size: 0.68em;">
                     <div style="width: 48%; margin-right: 2%;">
                         <h4>(1) The Declarative Section</h4>
                         <p>The top of the file defines the "environment" for the workflow. This is where you declare global `context`, reusable `providers`, and other static configuration. It's the setup.</p>
@@ -952,8 +1009,8 @@ steps:
                 <h2 style="font-size: 1.4em;">What's in a Step</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
                     <div style="width: 55%; margin-right: 2%;">
-                        <h4 style="font-size: 1em;">Step that calls an agent</h4>
-                        <pre><code class="yaml" data-trim style="font-size: 0.7em; max-height: 480px;">
+                        <h4 style="font-size: 0.9em;">Step that calls an agent</h4>
+                        <pre><code class="yaml" data-trim style="font-size: 0.62em; max-height: 450px;">
 # (1) A step performs exactly one action:
 #     - `provider`: Reusable CLI tool template
 #     - `command`:  One-off shell command
@@ -977,8 +1034,8 @@ timeout_sec: 300
                         </code></pre>
                     </div>
                     <div style="width: 43%;">
-                        <h4 style="font-size: 1em;">How it works:</h4>
-                        <ul style="font-size: 0.8em; line-height: 1.8;">
+                        <h4 style="font-size: 0.9em;">How it works:</h4>
+                        <ul style="font-size: 0.72em; line-height: 1.7;">
                             <li class="fragment"><strong>Execution Core:</strong> A step is defined by a single, mutually exclusive action (`provider`, `command`, or `wait_for`).</li>
                             <li class="fragment"><strong>Inputs:</strong> Files are passed literally; variables only in `command` and `provider_params`</li>
                             <li class="fragment"><strong>Structured Outputs:</strong> `output_capture` converts raw stdout into structured data (`text`, `lines`, or `json`), making results programmatically accessible to subsequent steps.</li>
@@ -997,10 +1054,10 @@ timeout_sec: 300
             <!-- Slide (NEW): Control Flow: Branching & Error Handling -->
             <section>
                 <h2>Control Flow: Branching & Error Handling</h2>
-                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
+                <h4 style="text-align: center; font-size: 0.7em; margin-top: -20px;">
                     Declarative primitives to replace brittle <code>if [ $? -ne 0 ]</code> shell logic.
                 </h4>
-                <pre><code class="yaml" data-trim style="font-size: 0.7em; max-height: 350px;">
+                <pre><code class="yaml" data-trim style="font-size: 0.52em; max-height: 280px;">
 steps:
   - name: ValidateInput
     command: ["python", "scripts/validate.py", "input.dat"]
@@ -1030,7 +1087,7 @@ steps:
       always: { goto: _end } # `_end` is a special no-op target.
 
                 </code></pre>
-                <div class="r-hstack" style="align-items: flex-start; margin-top: 15px; font-size: 0.8em;">
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 10px; font-size: 0.68em;">
                     <div style="width: 32%; margin-right: 2%;"><strong>(1) Error Handling (`on.failure`):</strong> If a step fails (non-zero exit), `goto` immediately transfers control to a specified error-handling step.</div>
                     <div style="width: 32%; margin-right: 2%;"><strong>(2) Conditional Gating (`when`):</strong> The step is skipped entirely unless the `when` condition evaluates to true. This is for gating, not error handling.</div>
                     <div style="width: 32%;"><strong>(3) Branching (`on.success`):</strong> After a step succeeds, `goto` can be used to jump to a different part of the workflow, skipping intermediate steps.</div>
@@ -1110,13 +1167,10 @@ for_each:
                 </aside>
             </section>
 
-            <!-- Slide (NEW): The DSL: Connecting Steps -->
+            <!-- Slide (NEW): Step Orchestration -->
             <section>
-                <h2>The DSL: Connecting Steps</h2>
-                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
-                    Primitives for Dataflow, Iteration, and Control Flow
-                </h4>
-                <pre><code class="yaml" data-trim style="font-size: 0.68em; max-height: 320px;">
+                <h2>Step Orchestration</h2>
+                <pre><code class="yaml" data-trim style="font-size: 0.52em; max-height: 280px; margin-top: 20px;">
 steps:
   - name: ListChangedFiles
     command: ["git", "diff", "--name-only", "HEAD~1"]
@@ -1151,7 +1205,7 @@ steps:
     on:
       failure: { goto: NotifyFailure } # Error handling
                 </code></pre>
-                <div class="r-hstack" style="align-items: flex-start; margin-top: 15px; font-size: 0.8em;">
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 10px; font-size: 0.68em;">
                     <div style="width: 32%; margin-right: 2%;"><strong>(1) Iteration (`for_each`):</strong> Dynamically loops over the structured output (`lines`, `json`) of a previous step.</div>
                     <div style="width: 32%; margin-right: 2%;"><strong>(2) Dataflow (`depends_on`):</strong> Declares a data dependency. The orchestrator waits until the required files exist, creating an implicit synchronization barrier.</div>
                     <div style="width: 32%;"><strong>(3) Control Flow (`when`, `goto`):</strong> Provides declarative, testable branching and error handling logic, replacing brittle shell scripting.</div>
@@ -1161,9 +1215,9 @@ steps:
                 </aside>
             </section>
 
-            <!-- Slide 17: Orchestration in Action: Inter-Agent Coordination -->
+            <!-- Slide 17: Inter-agent coordination -->
             <section>
-                <h2 style="font-size: 1.4em;">Orchestration in Action: Inter-Agent Coordination</h2>
+                <h2 style="font-size: 1.4em;">Inter-agent coordination</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
                     <div style="width: 55%; margin-right: 5%;">
                         <!-- SVG Sequence Diagram -->
@@ -1246,11 +1300,11 @@ steps:
                 <h2>Use Case 2: Multi-Agent Coordination</h2>
                 <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
                     <div style="width: 55%; margin-right: 2%;">
-                        <h4 style="font-size: 1em;">`code_review_workflow.yaml`</h4>
-                        <pre><code class="yaml" data-trim style="font-size: 0.68em; max-height: 480px;">
+                        <h4 style="font-size: 0.9em;">Example</h4>
+                        <pre><code class="yaml" data-trim style="font-size: 0.52em; max-height: 400px;">
 providers:
   developer: { command: ["claude", "-p", "${PROMPT}"] }
-  reviewer:  { command: ["claude", "--review", "${PROMPT}"] }
+  reviewer:  { command: ["codex", "exec", "${PROMPT}"] }
 
 steps:
   # 1. A "developer" agent is prompted to write a file.
@@ -1282,12 +1336,12 @@ steps:
                         </code></pre>
                     </div>
                     <div class="fragment" style="width: 43%;">
-                        <h4 style="font-size: 1em;">Coordination via Filesystem</h4>
-                        <p style="font-size: 0.8em;">This workflow models a code review process using specific DSL primitives:</p>
-                        <ul style="font-size: 0.8em; line-height: 1.7;">
+                        <h4 style="font-size: 0.85em;">Coordination via Filesystem</h4>
+                        <p style="font-size: 0.7em;">This workflow models a code review process using specific DSL primitives:</p>
+                        <ul style="font-size: 0.68em; line-height: 1.5;">
                             <li><strong>`provider`</strong> abstracts the developer and reviewer agents.</li>
                             <li><strong>`wait_for`</strong> acts as a synchronization primitive, blocking until an artifact exists.</li>
-                            <li><strong>`depends_on` + `inject`</strong> passes state (the source code) from one agent to the next.</li>
+                            <li><strong>`depends_on` + `inject`</strong> passes state from one agent to the next.</li>
                             <li><strong>`output_capture: json`</strong> creates a machine-readable signal for the final gating step.</li>
                         </ul>
                         <div style="text-align: center; margin-top: 20px;">
@@ -1297,6 +1351,22 @@ steps:
                 </div>
                 <aside class="notes">
                     Finally, let's look at a multi-agent coordination pattern. Here, we define two agents: a developer and a reviewer. The first step tasks the developer to write a file. The orchestrator then uses the `wait_for` primitive to block until that file appears on disk. Once it does, the `ReviewCode` step activates. It uses `depends_on` and `inject` to pass the newly created code into the reviewer agent's prompt. The reviewer is instructed to output a structured JSON verdict, which we capture. The final step is a simple gate that uses the `when` condition to check the content of that JSON file. This demonstrates how we can build stateful interactions using simple, observable filesystem primitives.
+                </aside>
+            </section>
+
+            <!-- GitHub Link Slide -->
+            <section>
+                <div style="text-align: center; margin-top: 200px;">
+                    <p>
+                        <a href="https://github.com/hoidn/agent-orchestration" target="_blank" style="color: #3498db;">
+                            <code style="font-size: 0.85em;">github.com/hoidn/agent-orchestration</code>
+                        </a>
+                    </p>
+                </div>
+                <aside class="notes">
+                    The orchestration framework is open source and available on GitHub.
+                    It provides the YAML DSL for defining workflows, the runtime for executing them,
+                    and examples of common patterns like test-fix loops and multi-agent coordination.
                 </aside>
             </section>
 
