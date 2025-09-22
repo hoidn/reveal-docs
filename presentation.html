@@ -98,20 +98,20 @@
                 <div class="r-hstack" style="align-items: stretch;">
                     <div class="fragment subtle-border" style="width: 48%; border-radius: 10px; padding: 20px; margin-right: 2%; background: rgba(189, 195, 199, 0.1);">
                         <h4>Traditional Forward Simulation</h4>
-                        <pre style="font-size: 0.68em; margin-top: 20px;"><code class="plaintext">
+                        <pre style="font-size: 0.68em; margin-top: 15px; margin-bottom: 15px;"><code class="plaintext">
 Physical parameters
 → Diffraction forward simulation
                         </code></pre>
-                        <p style="font-size: 0.85em;">Computes simulated diffraction patterns from crystallographic parameters</p>
-                        <p style="font-size: 0.85em;">Optimization requires black-box parameter space exploration</p>
+                        <p style="font-size: 0.8em; margin-bottom: 8px;">Computes simulated diffraction patterns from crystallographic parameters</p>
+                        <p style="font-size: 0.8em; margin: 0;">Optimization requires black-box parameter space exploration</p>
                     </div>
                     <div class="fragment accent-border" style="width: 48%; border-radius: 10px; padding: 20px; background: rgba(52, 152, 219, 0.05);">
-                        <h4>Differentiable PyTorch Implementation</h4>
+                        <h4>Differentiable Simulation</h4>
                         <div style="font-size: 0.8em; margin-top: 12px; text-align: center; overflow-wrap: anywhere;">
                             <div>Params ↔ Sim ↔ Pattern ↔ Data</div>
                             <div style="margin-top: 6px; color: #2c3e50;">Auto-grad: \( \frac{\partial L}{\partial \theta} \)</div>
                         </div>
-                        <p style="font-size: 0.85em;">Enables gradient-based optimization; computes \( \frac{\partial L}{\partial \theta} \) for refinement.</p>
+                        <p style="font-size: 0.85em;">Gradients flow backward through the simulation, enabling direct optimization of physical parameters.</p>
                     </div>
                 </div>
                 <aside class="notes">
@@ -123,46 +123,203 @@ Physical parameters
                 </aside>
             </section>
 
-            <!-- Slide 2: The "How" - Making Code Differentiable -->
+            <!-- Slide 2: Introducing nanoBragg -->
             <section>
-                <h2>Engineering Differentiable Operations in Scientific Code</h2>
+                <h2>Case Study: Migrating nanoBragg</h2>
+                <div style="margin-bottom: 20px; text-align: center;">
+                    <p style="font-size: 0.95em; color: #34495e; margin-bottom: 15px;">
+                        <strong>nanoBragg:</strong> X-ray diffraction simulation software for crystallography
+                    </p>
+                </div>
                 <div class="r-hstack" style="align-items: flex-start;">
-                    <div style="width: 48%; margin-right: 2%;">
-                        <h4>1. Parameter Representation</h4>
-                        <p class="fragment" data-fragment-index="1" style="font-size:0.85em;">Converting scalar values to tensors with automatic differentiation</p>
-                        <pre class="fragment" data-fragment-index="1"><code class="c" data-trim>
-// Original C implementation
-double unit_cell_a = 100.0;  // Angstroms
-                        </code></pre>
-                        <pre class="fragment" data-fragment-index="1"><code class="python" data-trim>
-# PyTorch implementation with AD support
-unit_cell_a = torch.tensor(100.0,
-                           dtype=torch.float64,
-                           requires_grad=True)
-                        </code></pre>
-                        <p class="fragment highlight-red" data-fragment-index="2" style="font-size: 0.85em;"><strong>Pitfall:</strong> Operations like <code>.item()</code> or <code>.detach()</code> disconnect the computational graph</p>
+                    <div class="fragment" data-fragment-index="1" style="width: 48%; margin-right: 2%;">
+                        <h4 style="color: #2980b9; font-size: 1em;">Original C Implementation</h4>
+                        <ul style="font-size: 0.8em; color: #2c3e50; line-height: 1.6;">
+                            <li>Computes X-ray scattering from molecular structures</li>
+                            <li>Generates detector images with photon intensities</li>
+                            <li>Models crystal orientation, beam parameters</li>
+                            <li>Forward-only simulation (no gradients)</li>
+                        </ul>
                     </div>
-                    <div style="width: 48%;">
-                        <h4>2. Discontinuity Resolution</h4>
-                        <p class="fragment" data-fragment-index="3" style="font-size:0.85em;">Replacing non-differentiable operations with smooth approximations</p>
-                        <pre class="fragment" data-fragment-index="3"><code class="c" data-trim>
-// Non-differentiable cutoff
-if (intensity < threshold) return 0;
-                        </code></pre>
-                        <pre class="fragment" data-fragment-index="3"><code class="python" data-trim>
-# Differentiable approximation
-return torch.nn.functional.softplus(
-    intensity - threshold, beta=20)
-                        </code></pre>
-                        <!-- Removed ASCII art figure for readability -->
+                    <div class="fragment" data-fragment-index="2" style="width: 48%;">
+                        <h4 style="color: #27ae60; font-size: 1em;">Migration Challenges</h4>
+                        <ul style="font-size: 0.8em; color: #2c3e50; line-height: 1.6;">
+                            <li>Physics functions with singularities (sincg)</li>
+                            <li>Discrete operations (array indexing, rounding)</li>
+                            <li>Complex 3D rotations and interpolations</li>
+                            <li>Must maintain scientific accuracy</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="fragment" data-fragment-index="3" style="margin-top: 25px; text-align: center;">
+                    <div style="display: inline-block; background: rgba(52, 152, 219, 0.08); padding: 12px 20px; border-radius: 6px;">
+                        <p style="font-size: 0.85em; margin: 0; color: #2c3e50;">
+                            The following examples show real differentiability issues encountered during the migration
+                        </p>
                     </div>
                 </div>
                 <aside class="notes">
-                    The migration requires two fundamental transformations.
-                    First, all physical parameters must be represented as PyTorch tensors with gradient tracking enabled. This is error-prone - operations that extract scalar values break the computational graph.
-                    Second, we must address discontinuities in the simulation logic. Crystallographic simulations often include sharp cutoffs, conditional branching, and clamping operations.
-                    These create undefined or zero gradients, preventing optimization. We replace them with smooth approximations like softplus or sigmoid functions.
-                    The choice of approximation requires understanding both the physics and the numerical implications - too sharp and gradients vanish, too smooth and we lose physical accuracy.
+                    nanoBragg is a widely-used crystallography tool that simulates X-ray diffraction patterns.
+                    It takes molecular structures and experimental parameters as input and produces realistic detector images.
+
+                    The original C implementation is optimized for forward simulation - computing diffraction patterns from known structures.
+                    Our goal was to make it differentiable to enable inverse problems - refining structures from experimental data.
+
+                    During the migration, we encountered fundamental challenges that required rethinking the algorithms.
+                    The next slides show specific examples of these challenges and how we solved them.
+                </aside>
+            </section>
+
+            <!-- Slide 3: Differentiability Issues at Singularities -->
+            <section>
+                <h2>Differentiability Issues</h2>
+                <div class="r-hstack" style="align-items: flex-start;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4 style="color: #c0392b;">C: Forward-Only Computation</h4>
+                        <p style="font-size: 0.85em; margin-bottom: 10px;">The sincg function: <code style="background: rgba(52, 152, 219, 0.08); padding: 2px 5px; border-radius: 3px; font-size: 0.9em;">sincg(u,N) = sin(N·u)/sin(u)</code><br>
+                        <span style="font-size: 0.9em; color: #7f8c8d;">Fundamental to crystal shape factors</span></p>
+                        <pre class="fragment" data-fragment-index="1"><code class="c" data-trim style="font-size: 0.85em;">
+// Simplified - no explicit handling for u = nπ
+double sincg(double x, double N) {
+    if (x == 0.0) return N;
+    return sin(M_PI * N * x) / sin(M_PI * x);
+}
+// At u = nπ: both → 0, undefined behavior</code></pre>
+                        <div class="fragment" data-fragment-index="2" style="margin-top: 10px; padding: 10px; background: rgba(192, 57, 43, 0.08); border-radius: 5px;">
+                            <p style="font-size: 0.8em; margin: 0;">❌ Non-differentiable at singularities<br>
+                            ▸ No derivatives required</p>
+                        </div>
+                    </div>
+                    <div style="width: 48%;">
+                        <h4 class="fragment" data-fragment-index="1" style="color: #27ae60;">PyTorch: Explicit Mathematical Limits</h4>
+                        <pre class="fragment" data-fragment-index="1"><code class="python" data-trim style="font-size: 0.75em;">
+def sincg(u: torch.Tensor, N: torch.Tensor):
+    # Check if u ≈ integer multiples of π
+    is_near_int_pi = torch.abs(u/torch.pi -
+                               torch.round(u/torch.pi)) < 1e-9
+
+    # L'Hôpital: lim_{u→nπ} = N·(-1)^(n(N-1))
+    nearest_int = torch.round(u/torch.pi)
+    limit_value = N * torch.where(
+        (nearest_int*(N-1))%2 >= 0.5, -1.0, 1.0)
+
+    # Differentiable selection
+    ratio = torch.sin(N*u) / torch.sin(u)
+    return torch.where(is_near_int_pi, limit_value, ratio)</code></pre>
+                        <div class="fragment" data-fragment-index="2" style="margin-top: 10px; padding: 10px; background: rgba(39, 174, 96, 0.08); border-radius: 5px;">
+                            <p style="font-size: 0.8em; margin: 0;">✓ Differentiable everywhere via L'Hôpital's rule</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="fragment" data-fragment-index="3" style="margin-top: 20px; text-align: center;">
+                    <div style="display: inline-block; background: linear-gradient(90deg, #f39c12, #e74c3c); padding: 2px; border-radius: 8px;">
+                        <div style="background: white; padding: 10px; border-radius: 6px;">
+                            <p style="font-size: 0.85em; margin: 0; color: #2c3e50;">
+                                <strong>Key Insight:</strong> C can "get away with" numerical imprecision at singularities.<br>
+                                PyTorch forces mathematical rigor - every point must have a defined gradient.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    The sincg function is fundamental to crystallography - it computes the crystal shape factor.
+                    It has removable singularities at integer multiples of π where both numerator and denominator go to zero.
+
+                    The C implementation relies on floating-point arithmetic to sometimes produce reasonable results at these points, but this is neither robust nor differentiable.
+
+                    The PyTorch implementation must be mathematically explicit. We use L'Hôpital's rule to compute the exact limit at these singularities.
+                    The limit equals N times a sign factor that depends on whether n(N-1) is odd or even.
+
+                    This example perfectly illustrates that making code differentiable isn't just about syntax translation - it requires deep mathematical understanding and explicit handling of edge cases that C code might handle implicitly or incorrectly.
+                </aside>
+            </section>
+
+            <!-- Slide 3: Algorithmic Adaptations for Differentiability -->
+            <section>
+                <h2>Algorithmic Adaptations</h2>
+                <div style="margin-bottom: 15px;">
+                    <p style="font-size: 0.9em; text-align: center;">Structure factor lookup: From discrete indexing to continuous interpolation</p>
+                </div>
+                <div class="r-hstack" style="align-items: flex-start;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4 style="color: #c0392b;">C: Nearest-Neighbor Lookup</h4>
+                        <pre class="fragment" data-fragment-index="1"><code class="c" data-trim style="font-size: 0.85em;">
+// Round Miller indices to nearest integer
+h0 = ceil(h - 0.5);
+k0 = ceil(k - 0.5);
+l0 = ceil(l - 0.5);
+
+// Direct array lookup
+F_cell = Fhkl[h0][k0][l0];</code></pre>
+                        <div class="fragment" data-fragment-index="2" style="margin-top: 15px; text-align: center;">
+                            <svg width="200" height="150" style="border: 1px solid #ddd; border-radius: 4px;">
+                                <rect x="20" y="100" width="30" height="30" fill="#e74c3c"/>
+                                <rect x="50" y="70" width="30" height="60" fill="#e74c3c"/>
+                                <rect x="80" y="50" width="30" height="80" fill="#e74c3c"/>
+                                <rect x="110" y="90" width="30" height="40" fill="#e74c3c"/>
+                                <rect x="140" y="60" width="30" height="70" fill="#e74c3c"/>
+                                <text x="95" y="145" font-size="12" text-anchor="middle">Discrete Steps</text>
+                            </svg>
+                        </div>
+                        <p class="fragment" data-fragment-index="3" style="font-size: 0.8em; color: #7f8c8d; margin-top: 10px;">
+                            ❌ Gradient is zero almost everywhere
+                        </p>
+                    </div>
+                    <div style="width: 48%;">
+                        <h4 style="color: #27ae60;">PyTorch: Tricubic Interpolation</h4>
+                        <pre class="fragment" data-fragment-index="1"><code class="python" data-trim style="font-size: 0.85em;">
+# Get 4×4×4 grid around (h,k,l)
+h_flr = torch.floor(h).long()
+k_flr = torch.floor(k).long()
+l_flr = torch.floor(l).long()
+
+# Smooth interpolation of 64 neighbors
+sub_Fhkl = self.hkl_data[h_idx-1:h_idx+3,
+                         k_idx-1:k_idx+3,
+                         l_idx-1:l_idx+3]
+F_cell = tricubic_interp(sub_Fhkl, h, k, l)</code></pre>
+                        <div class="fragment" data-fragment-index="2" style="margin-top: 15px; text-align: center;">
+                            <svg width="200" height="150" style="border: 1px solid #ddd; border-radius: 4px;">
+                                <path d="M 20,100 Q 35,70 50,70 T 80,50 T 110,90 T 140,60 T 170,70"
+                                      stroke="#27ae60" stroke-width="3" fill="none"/>
+                                <circle cx="20" cy="100" r="3" fill="#27ae60"/>
+                                <circle cx="50" cy="70" r="3" fill="#27ae60"/>
+                                <circle cx="80" cy="50" r="3" fill="#27ae60"/>
+                                <circle cx="110" cy="90" r="3" fill="#27ae60"/>
+                                <circle cx="140" cy="60" r="3" fill="#27ae60"/>
+                                <circle cx="170" cy="70" r="3" fill="#27ae60"/>
+                                <text x="95" y="145" font-size="12" text-anchor="middle">Smooth Interpolation</text>
+                            </svg>
+                        </div>
+                        <p class="fragment" data-fragment-index="3" style="font-size: 0.8em; color: #27ae60; margin-top: 10px;">
+                            ✓ Continuous gradients everywhere<br>
+                            ✓ Physically meaningful smoothness
+                        </p>
+                    </div>
+                </div>
+                <div class="fragment" data-fragment-index="4" style="margin-top: 25px; text-align: center;">
+                    <div style="display: inline-block; background: linear-gradient(90deg, #3498db, #9b59b6); padding: 2px; border-radius: 8px;">
+                        <div style="background: white; padding: 10px; border-radius: 6px;">
+                            <p style="font-size: 0.85em; margin: 0; color: #2c3e50;">
+                                <strong>Paradigm Shift:</strong> Not just syntax translation but fundamental algorithmic redesign.<br>
+                                From discrete lookups (non-differentiable) to continuous interpolation (fully differentiable).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    This example shows a fundamental paradigm shift required for differentiability.
+
+                    The C code uses nearest-neighbor lookup - it rounds the continuous Miller indices to integers and directly indexes into an array.
+                    This is fast and simple, but the gradient is zero almost everywhere with undefined jumps at boundaries.
+
+                    The PyTorch implementation replaces this with tricubic interpolation - it considers a 4x4x4 grid of surrounding points and computes a smooth weighted average.
+                    This creates a continuous, differentiable function with well-defined gradients everywhere.
+
+                    This isn't just a mechanical translation - it's a complete algorithmic redesign. It requires understanding that we need continuity for gradients to flow.
+                    This is analogous to how modern ML models use differentiable sampling instead of discrete pixel lookups.
+
+                    The parallel testing we showed earlier validates that this algorithmic change still produces scientifically accurate results while enabling gradient-based optimization.
                 </aside>
             </section>
 
@@ -170,9 +327,9 @@ return torch.nn.functional.softplus(
             <section>
                 <h2>Verification and why automation helps</h2>
                 <div class="r-hstack" style="align-items: flex-start;">
-                    <div class="fragment" style="width: 48%; margin-right: 2%;">
+                    <div class="fragment" style="width: 60%; margin-right: 2%;">
                         <p style="font-size: 0.85em;">Gradients must match finite differences (gradcheck).</p>
-                        <pre><code class="python" data-trim style="font-size:0.75em">
+                        <pre><code class="python" data-trim style="font-size:0.7em">
 # Grad check (1st + 2nd order)
 args = tuple(a.detach().clone().requires_grad_(True).double()
              for a in (cell_params, orientation, flux))
@@ -183,9 +340,9 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                              eps=1e-6, atol=1e-4, rtol=1e-2)
                         </code></pre>
                     </div>
-                    <div class="fragment" style="width: 48%;">
+                    <div class="fragment" style="width: 38%;">
                         <p style="font-size: 0.85em;">Required workflow for each module:</p>
-                        <ol style="font-size: 0.85em;">
+                        <ol style="font-size: 0.75em;">
                             <li class="fragment">Analyze computational dependencies</li>
                             <li class="fragment">Identify gradient-blocking operations</li>
                             <li class="fragment">Design mathematically valid approximations</li>
@@ -195,7 +352,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                     </div>
                 </div>
                 <div class="fragment" style="margin-top: 30px; text-align: center;">
-                    <p style="font-size: 0.95em;">The steps repeat and the checks are objective, so this is a good target for automation with LLMs plus tests.</p>
+                    <p style="font-size: 0.95em;">Straightforward validation (gradcheck passes or fails) makes LLM-assisted migration relatively tractable.</p>
                 </div>
                 <aside class="notes">
                     Gradient verification through finite-difference checking is essential. The gradcheck function compares analytical gradients computed by automatic differentiation against numerical approximations.
@@ -204,6 +361,220 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                     Each module requires careful analysis to identify gradient-blocking operations, design appropriate smooth approximations, and ensure numerical stability.
                     Because the steps repeat and we can test them, this work lends itself to automation with LLMs backed by tests.
                     We're building tooling to speed up this migration.
+                </aside>
+            </section>
+
+            <!-- Slide 4: Testing Hierarchy - Comprehensive Validation Strategy -->
+            <section>
+                <h2>Multi-Layer Validation Strategy</h2>
+                <div style="display: flex; flex-direction: column; align-items: center;">
+                    <div style="width: 85%; margin-top: 20px;">
+                        <div class="fragment" data-fragment-index="1" style="display: flex; align-items: center; margin-bottom: 10px; padding: 10px; background: linear-gradient(90deg, rgba(52, 73, 94, 0.1), rgba(52, 73, 94, 0.05)); border-left: 4px solid #34495e; border-radius: 4px;">
+                            <div style="width: 30%; font-weight: 600; color: #34495e; font-size: 0.85em;">1. Static Analysis</div>
+                            <div style="width: 70%; font-size: 0.8em; color: #2c3e50;">Type checking (mypy, pyrefly) catches errors before runtime</div>
+                        </div>
+
+                        <div class="fragment" data-fragment-index="2" style="display: flex; align-items: center; margin-bottom: 10px; padding: 10px; background: linear-gradient(90deg, rgba(52, 152, 219, 0.1), rgba(52, 152, 219, 0.05)); border-left: 4px solid #3498db; border-radius: 4px;">
+                            <div style="width: 30%; font-weight: 600; color: #2980b9; font-size: 0.85em;">2. Unit Tests</div>
+                            <div style="width: 70%; font-size: 0.8em; color: #2c3e50;">Individual physics functions (sincg, interpolation, rotations)</div>
+                        </div>
+
+                        <div class="fragment" data-fragment-index="3" style="display: flex; align-items: center; margin-bottom: 10px; padding: 10px; background: linear-gradient(90deg, rgba(155, 89, 182, 0.1), rgba(155, 89, 182, 0.05)); border-left: 4px solid #9b59b6; border-radius: 4px;">
+                            <div style="width: 30%; font-weight: 600; color: #8e44ad; font-size: 0.85em;">3. Integration & Numerical</div>
+                            <div style="width: 70%; font-size: 0.8em; color: #2c3e50;">C vs PyTorch comparison: test cases & parameter sweeps</div>
+                        </div>
+
+                        <div class="fragment" data-fragment-index="4" style="display: flex; align-items: center; margin-bottom: 10px; padding: 10px; background: linear-gradient(90deg, rgba(230, 126, 34, 0.1), rgba(230, 126, 34, 0.05)); border-left: 4px solid #e67e22; border-radius: 4px;">
+                            <div style="width: 30%; font-weight: 600; color: #d35400; font-size: 0.85em;">4. Differentiability</div>
+                            <div style="width: 70%; font-size: 0.8em; color: #2c3e50;">gradcheck & gradgradcheck validate automatic differentiation</div>
+                        </div>
+
+                    </div>
+
+                    <div class="fragment" data-fragment-index="5" style="margin-top: 25px; width: 80%; text-align: center; background: rgba(52, 73, 94, 0.08); padding: 15px; border-radius: 8px;">
+                        <p style="font-size: 0.85em; margin: 0; color: #2c3e50;">
+                            Binary pass/fail tests catch LLM errors, enabling safe trial-and-error migration.
+                        </p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    This comprehensive validation strategy makes LLM-assisted migration practical and safe.
+
+                    Each testing layer serves a specific purpose:
+                    1. Static analysis catches type mismatches immediately
+                    2. Unit tests verify individual mathematical functions work correctly
+                    3. Integration tests ensure components work together properly
+                    4. Numerical validation (shown next slide) verifies outputs match the original C code
+                    5. Differentiability tests ensure gradients flow correctly for optimization
+                    6. Scientific validation confirms the migrated code solves real problems
+
+                    This hierarchy provides multiple safety nets. An LLM can make changes and immediately see which layer fails, getting specific feedback to guide corrections.
+                    The deterministic nature of these tests (they pass or fail unambiguously) makes them ideal for automated iteration.
+                </aside>
+            </section>
+
+            <!-- Slide 5: Parallel Testing - Visual Verification Across Input Space -->
+            <section>
+                <h2 style="font-size: 1.4em;">Parallel Testing: C→PyTorch Validation</h2>
+                <div style="display: flex; flex-direction: column; align-items: center;">
+                    <div class="fragment" data-fragment-index="1" style="width: 90%; text-align: center; margin-bottom: 20px;">
+                        <img src="parallel_test_visuals/parallel_tests.gif"
+                             alt="Parallel testing comparison between C and PyTorch implementations"
+                             style="width: 100%; max-width: 900px; border: 2px solid #3498db; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                    </div>
+                    <div class="r-hstack" style="width: 90%; align-items: stretch;">
+                        <div class="fragment" data-fragment-index="2" style="width: 48%; margin-right: 2%;">
+                            <h4 style="color: #2980b9;">Input Space Coverage</h4>
+                            <ul style="font-size: 0.85em;">
+                                <li>Test suite spans diverse parameter ranges</li>
+                                <li>Captures edge cases and singularities</li>
+                                <li>Validates numerical stability boundaries</li>
+                            </ul>
+                        </div>
+                        <div class="fragment" data-fragment-index="3" style="width: 48%;">
+                            <h4 style="color: #27ae60;">LLM-Assisted Migration</h4>
+                            <ul style="font-size: 0.85em;">
+                                <li>Parallel tests provide immediate feedback</li>
+                                <li>Visual diffs identify implementation errors</li>
+                                <li>Automated testing guides LLM corrections</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="fragment" data-fragment-index="4" style="margin-top: 25px; width: 85%; text-align: center; background: rgba(52, 152, 219, 0.08); padding: 15px; border-radius: 8px;">
+                        <p style="font-size: 0.9em; margin: 0;">
+                            <strong>Key insight:</strong> By running original C and migrated PyTorch code with identical inputs across parameter space,
+                            we create a comprehensive test harness that catches subtle implementation differences and provides concrete feedback for LLM-assisted code migration.
+                        </p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    This visualization shows our parallel testing approach for validating the C to PyTorch migration.
+                    We run both implementations with identical inputs across a wide parameter space - varying crystal orientations, unit cell parameters, and beam conditions.
+                    The GIF displays side-by-side comparisons, with difference maps highlighting any discrepancies.
+
+                    This parallel testing strategy is crucial for LLM-assisted migration:
+                    1. It provides immediate, visual feedback when implementations diverge
+                    2. Edge cases and numerical instabilities become immediately apparent
+                    3. The LLM can iteratively refine the PyTorch implementation using test failures as concrete guidance
+
+                    Rather than relying solely on manual code review, we have objective verification that the migrated code produces identical results.
+                    This allows us to confidently use LLMs for the tedious parts of migration while maintaining scientific accuracy.
+                </aside>
+            </section>
+
+            <!-- Slide 9: The Autonomous Breakthrough -->
+            <section>
+                <h2>The Breakthrough: From Manual to Autonomous</h2>
+
+                <div class="fragment" data-fragment-index="1" style="margin-bottom: 20px; text-align: center;">
+                    <div style="background: rgba(52, 152, 219, 0.08); padding: 15px 20px; border-radius: 8px; display: inline-block;">
+                        <p style="font-size: 0.95em; margin: 0; color: #34495e;">
+                            <em>"I set up the autonomous loop before bed, expecting to wake up to a broken repo.<br>
+                            Instead: 43 commits overnight, correlation went from 0.004 to 0.999"</em>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="fragment" data-fragment-index="2">
+                    <h4 style="font-size: 1.0em; text-align: center; color: #34495e; margin-bottom: 15px;">What Changed: The Autonomous Process</h4>
+                    <div style="display: flex; justify-content: center;">
+                        <div style="background: white; border: 2px solid #3498db; padding: 15px 25px; border-radius: 10px; width: 70%;">
+                            <pre style="font-size: 0.8em; margin: 0;"><code class="plaintext" data-trim>
+while test_suite_failing:
+    test = pick_from_priority_list()    # 421 binary tests
+    solution = implement_fix()          # No human review
+    result = run_test()                 # Pass or fail only
+    if passing:
+        commit_and_continue()           # Instant progress
+                            </code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fragment" data-fragment-index="3" style="margin-top: 20px;">
+                    <h4 style="font-size: 1.0em; text-align: center; color: #34495e;">September 19, 2025: The Timeline</h4>
+                    <div class="r-hstack" style="justify-content: space-around; align-items: stretch;">
+                        <div style="width: 30%; background: rgba(39, 174, 96, 0.08); padding: 10px; border-radius: 6px;">
+                            <p style="font-size: 0.75em; margin: 0; text-align: center;">
+                                <strong style="color: #27ae60;">00:00 - 06:00</strong><br>
+                                12 commits<br>
+                                Found pixel offset bug<br>
+                                <span style="font-size: 0.9em;">1.4 pixel systematic error</span>
+                            </p>
+                        </div>
+                        <div style="width: 30%; background: rgba(39, 174, 96, 0.08); padding: 10px; border-radius: 6px;">
+                            <p style="font-size: 0.75em; margin: 0; text-align: center;">
+                                <strong style="color: #27ae60;">06:00 - 12:00</strong><br>
+                                18 commits<br>
+                                Found unit system bug<br>
+                                <span style="font-size: 0.9em;">5.5M× intensity error</span>
+                            </p>
+                        </div>
+                        <div style="width: 30%; background: rgba(39, 174, 96, 0.08); padding: 10px; border-radius: 6px;">
+                            <p style="font-size: 0.75em; margin: 0; text-align: center;">
+                                <strong style="color: #27ae60;">12:00 - 18:00</strong><br>
+                                13 commits<br>
+                                Fixed MOSFLM mode<br>
+                                <span style="font-size: 0.9em;">+0.5 pixel convention</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fragment" data-fragment-index="4" style="margin-top: 20px;">
+                    <h4 style="font-size: 1.0em; text-align: center; color: #34495e;">Bugs the Autonomous System Found (That I Missed)</h4>
+                    <div style="background: rgba(230, 126, 34, 0.08); padding: 15px; border-radius: 8px;">
+                        <div style="font-size: 0.8em;">
+                            <div style="margin-bottom: 8px;">
+                                <code style="background: rgba(255, 255, 255, 0.5); padding: 2px 5px; border-radius: 3px;">AT-PARALLEL-025:</code>
+                                C uses pixel centers (0.5, 1.5, 2.5), PyTorch used corners (0, 1, 2)
+                            </div>
+                            <div style="margin-bottom: 8px;">
+                                <code style="background: rgba(255, 255, 255, 0.5); padding: 2px 5px; border-radius: 3px;">AT-PARALLEL-002:</code>
+                                Detector should use meters internally, was using Angstroms (10¹⁰ error!)
+                            </div>
+                            <div>
+                                <code style="background: rgba(255, 255, 255, 0.5); padding: 2px 5px; border-radius: 3px;">AT-PARALLEL-004:</code>
+                                MOSFLM adds +0.5 pixels only when -twotheta_axis not specified
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="fragment" data-fragment-index="5" style="margin-top: 25px; text-align: center;">
+                    <div style="display: inline-block; background: linear-gradient(90deg, #e74c3c, #e67e22); padding: 2px; border-radius: 8px;">
+                        <div style="background: white; padding: 12px 20px; border-radius: 6px;">
+                            <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
+                                <strong>Why it worked:</strong> 421 binary tests encoded all the physics.<br>
+                                The system didn't need to understand - just make tests pass.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <aside class="notes">
+                    Let me tell you about the night everything changed. I'd been stuck at 75% completion for weeks,
+                    making 2-3 commits per day, constantly debugging mysterious discrepancies.
+
+                    On September 18th, I decided to try something different. I took all the knowledge from my
+                    manual work and encoded it as 421 binary pass/fail tests. Then I set up a simple autonomous
+                    loop - no human review, no understanding required, just make tests pass.
+
+                    I started it before bed, honestly expecting to wake up to a disaster. Instead, I woke up to
+                    43 commits. The system had been methodically working through the test suite all night.
+
+                    Between midnight and 6 AM, it found and fixed a pixel coordinate convention bug - C code uses
+                    pixel centers, we were using corners. Between 6 AM and noon, it discovered a catastrophic
+                    unit system error - the detector was using Angstroms instead of meters, causing a 10 billion
+                    times scaling error. By afternoon, it had untangled the MOSFLM convention switching logic.
+
+                    These were bugs I'd stared at for weeks and never found. The autonomous system found them
+                    in hours. The key insight: comprehensive tests captured all the physics knowledge. The system
+                    didn't need to understand crystallography - it just needed to make tests pass.
+
+                    This experience fundamentally changed how I think about code migration. It's not about
+                    understanding every line - it's about capturing behavior in tests and letting automation
+                    do what it does best: systematic exploration.
                 </aside>
             </section>
 
