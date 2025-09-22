@@ -115,8 +115,8 @@
                     <li>Semi‑automated migration as an LLM viability test</li>
                     <li>Rules: <strong>no manual edits</strong>, <strong>no spaghetti</strong></li>
                     <li>Progress to ~75% → stalled</li>
-                    <li><strong>Token‑intensive pass</strong> surprisingly works</li>
-                    <li>Then we make it <strong>systematic</strong></li>
+                    <li>A <strong>glorified while loop</strong> gets me unstuck</li>
+                    <li>Can we make it more <strong>principled</strong>?</li>
                 </ul>
                 <aside class="notes">
                     Set expectations for the narrative arc: constraints → stall → token‑intensive rescue → systematize.
@@ -128,10 +128,10 @@
                 <h2>Roadmap</h2>
                 <div style="font-size: 1.1em; line-height: 2.5;">
                     <ul style="list-style: none; padding: 0;">
-                        <li>📊 <strong>Differentiable simulation</strong> — From forward-only to gradient-based optimization</li>
-                        <li>🔧 <strong>Automation needs</strong> — Why manual migration hit limits</li>
-                        <li>🔄 <strong>Spec-driven loop</strong> — Tests as oracle for autonomous work</li>
-                        <li>🎯 <strong>Orchestration motivation</strong> — From one-off to reproducible framework</li>
+                        <li><strong>Differentiable simulation</strong> — From forward-only to gradient-based optimization</li>
+                        <li><strong>Automation needs</strong> — Why manual migration hit limits</li>
+                        <li><strong>Spec-driven loop</strong> — Tests as oracle for autonomous work</li>
+                        <li><strong>Orchestration motivation</strong> — From one-off to reproducible framework</li>
                     </ul>
                 </div>
                 <aside class="notes">
@@ -160,9 +160,6 @@
                         </ul>
                     </div>
                 </div>
-                <p style="text-align: center; font-size: 0.8em; margin-top: 20px; color: #34495e;">
-                    These validation & iteration needs resurface in software workflows.
-                </p>
                 <aside class="notes">
                     nanoBragg is a crystallographic simulation tool that computes diffraction patterns from physical parameters.
                     The original C implementation operates as a forward model - given unit cell parameters, crystal orientation, and beam conditions, it produces simulated diffraction patterns.
@@ -396,7 +393,7 @@ F_cell = tricubic_interp(sub_Fhkl, h, k, l)</code></pre>
 
             <!-- Slide 3: The "Proof" & The "Problem" - Why Automation is Needed -->
             <section>
-                <h2>Verification: Gradcheck Enables Automation</h2>
+                <h2>Differentiability: Easy to Enforce?</h2>
                 <div class="r-hstack" style="align-items: flex-start;">
                     <div class="fragment" style="width: 60%; margin-right: 2%;">
                         <p style="font-size: 0.85em;">Gradients must match finite differences (gradcheck).</p>
@@ -437,7 +434,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 4: Testing Hierarchy - Comprehensive Validation Strategy -->
             <section>
-                <h2>Multi-Layer Validation Strategy</h2>
+                <h2>Multi-Layer Validation</h2>
                 <div style="display: flex; flex-direction: column; align-items: center;">
                     <div style="width: 85%; margin-top: 20px;">
                         <div class="fragment" data-fragment-index="1" style="display: flex; align-items: center; margin-bottom: 10px; padding: 10px; background: linear-gradient(90deg, rgba(52, 73, 94, 0.1), rgba(52, 73, 94, 0.05)); border-left: 4px solid #34495e; border-radius: 4px;">
@@ -486,7 +483,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
             <!-- Slide 5: Parallel Testing - Visual Verification Across Input Space -->
             <section>
-                <h2 style="font-size: 1.4em;">Parallel Testing: C→PyTorch Validation</h2>
+                <h2 style="font-size: 1.4em;">Parallel Testing: C→PyTorch</h2>
                 <div style="display: flex; flex-direction: column; align-items: center;">
                     <div class="fragment" data-fragment-index="1" style="width: 90%; text-align: center; margin-bottom: 20px;">
                         <img src="parallel_test_visuals/parallel_tests.gif"
@@ -533,90 +530,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- Slide 9: The Autonomous Approach -->
-            <section>
-                <h2 style="font-size: 1.4em;">From Context‑Saturated Pass → Systematic Method</h2>
-
-                <div style="display: flex; justify-content: center; align-items: center; height: 500px;">
-                    <svg width="900" height="400" xmlns="http://www.w3.org/2000/svg">
-                        <!-- Loop arrow -->
-                        <defs>
-                            <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
-                                <polygon points="0 0, 10 3, 0 6" fill="#3498db" />
-                            </marker>
-                        </defs>
-
-                        <!-- Main loop circle -->
-                        <ellipse cx="450" cy="200" rx="380" ry="180" fill="none" stroke="#3498db" stroke-width="3" stroke-dasharray="5,5" opacity="0.3"/>
-
-                        <!-- Step 1: Pick work -->
-                        <g class="fragment" data-fragment-index="1">
-                            <rect x="50" y="160" width="180" height="80" fill="rgba(52, 152, 219, 0.1)" stroke="#3498db" stroke-width="2" rx="5"/>
-                            <text x="140" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">1. Select Failing Test</text>
-                        </g>
-
-                        <!-- Arrow 1->2 -->
-                        <g class="fragment" data-fragment-index="2">
-                            <path d="M 230 200 L 320 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead)"/>
-                        </g>
-
-                        <!-- Step 2: Agent implements -->
-                        <g class="fragment" data-fragment-index="2">
-                            <rect x="330" y="160" width="180" height="80" fill="rgba(39, 174, 96, 0.1)" stroke="#27ae60" stroke-width="2" rx="5"/>
-                            <text x="420" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">2. Agent Implements (Guided by Spec)</text>
-                        </g>
-
-                        <!-- Arrow 2->3 -->
-                        <g class="fragment" data-fragment-index="3">
-                            <path d="M 510 200 L 600 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead)"/>
-                        </g>
-
-                        <!-- Step 3: Run tests -->
-                        <g class="fragment" data-fragment-index="3">
-                            <rect x="610" y="160" width="180" height="80" fill="rgba(230, 126, 34, 0.1)" stroke="#e67e22" stroke-width="2" rx="5"/>
-                            <text x="700" y="190" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">3. Run Full Test Suite</text>
-                            <text x="700" y="215" font-size="14" text-anchor="middle" fill="#34495e">binary pass/fail</text>
-                        </g>
-
-                        <!-- Decision diamond and loop back -->
-                        <g class="fragment" data-fragment-index="4">
-                            <!-- Loop back arrow for failure -->
-                            <path d="M 700 240 Q 700 320, 450 320 Q 330 320, 330 240"
-                                  stroke="#e74c3c" stroke-width="2" fill="none" marker-end="url(#arrowhead)" stroke-dasharray="3,3"/>
-                            <text x="450" y="340" font-size="14" text-anchor="middle" fill="#c0392b">If failing: iterate</text>
-
-                            <!-- Success indicator -->
-                            <text x="700" y="140" font-size="14" text-anchor="middle" fill="#27ae60" font-weight="600">✓ All tests pass</text>
-                        </g>
-
-                    </svg>
-                </div>
-                <div style="text-align:center; margin-top:10px;">
-                    <span class="banner">Codify: spec + tests + guidelines + orchestration loop</span>
-                </div>
-                <aside class="notes">
-                    This diagram shows the autonomous approach that finally worked.
-
-                    Step 1: The system picks a unit of work - one failing test from the suite of 421 tests.
-
-                    Step 2: An agent implements a complete solution - no placeholders, no TODOs.
-
-                    Step 3: Run the full test suite. This gives binary feedback - either all tests pass or they don't.
-
-                    If tests are failing, the system iterates - picks the next priority test and tries again.
-                    When all tests pass, that iteration is complete and the system commits.
-
-                    This simple loop, running overnight on September 19, produced 43 commits and took the
-                    correlation from 0.004 to 0.999. It found bugs I'd been staring at for weeks - pixel
-                    coordinate conventions, unit system errors, and detector mode switching issues.
-
-                    The key insight: comprehensive binary tests captured all the physics knowledge from the
-                    manual migration. The autonomous system didn't need to understand crystallography - it
-                    just needed to make tests pass.
-                </aside>
-            </section>
-
-            <!-- Slide: Where It Stalled -->
+<!-- Slide: Where It Stalled -->
             <section>
                 <h2>Where It Stalled (≈75%) — What Blocked Progress</h2>
                 <ul style="font-size:0.95em; line-height:1.8;">
@@ -635,27 +549,12 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- Context-Saturated Pass -->
-            <section>
-                <h2>What worked</h2>
-                <ul style="font-size:0.95em; line-height:1.8;">
-                    <li>Pinned the agent to <strong>spec + tests</strong> as the sole oracle</li>
-                    <li>Applied learnings from semi-automated phase</li>
-                    <li>Gated on the <strong>full test suite</strong> and pyrefly</li>
-                </ul>
-                <aside class="notes">
-                    The context-saturated approach worked by giving the LLM full visibility into the codebase.
-                    This reduced partial-view errors where local fixes would break distant tests.
-                    The spec and style guide constrained the solution space, preventing wild edits.
-                </aside>
-            </section>
 
             <!-- Slide 11: A Test of Autonomous Implementation -->
             <section>
                 <h2>A Test of Autonomous Implementation</h2>
 
                 <div style="margin-top: 40px;">
-                    <h4 style="text-align: center;">Experimental Design:</h4>
                     <div style="font-size: 0.85em; line-height: 1.7;">
                         <div class="fragment" style="display: flex; align-items: center; margin-bottom: 15px;">
                             <div style="font-size: 2em; margin-right: 20px; color: #3498db;">1</div>
@@ -667,7 +566,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                         </div>
                         <div class="fragment" style="display: flex; align-items: center;">
                             <div style="font-size: 2em; margin-right: 20px; color: #3498db;">3</div>
-                            <div><strong>Binary Test Oracle:</strong> The existing test suite served as a black-box oracle. The agent's sole objective was to achieve a <code>pytest</code> exit code of 0.</div>
+                            <div><strong>Binary Test Oracle:</strong> The existing test suite served as a black-box oracle. The agent's sole objective was to achieve a <code>pytest</code> exit code of 0 after completing a unit of work.</div>
                         </div>
                     </div>
                 </div>
@@ -692,7 +591,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                         <div style="background: rgba(39, 174, 96, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #27ae60;">
                             <ul style="font-size: 0.9em; line-height: 1.8; margin: 0;">
                                 <li>No <strong>hand edits</strong>; tests do pseudo rejection sampling</li>
-                                <li>No rollbacks needed after running overnight</li>
+                                <li>Ran overnight without rollbacks</li>
                                 <li>Manual intervention: several times to fill spec gaps</li>
                             </ul>
                         </div>
@@ -705,9 +604,9 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- Slide 13: Principles for Scalable Agentic Workflows -->
+            <!-- Slide 13: What We Learned -->
             <section>
-                <h2>Principles for Scalable Agentic Workflows</h2>
+                <h2>What We Learned</h2>
 
                 <div style="margin-top: 30px; font-size: 0.85em;">
                     <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
