@@ -81,6 +81,9 @@
             <!-- Hook Slide: Interactive diffuse scattering prediction -->
             <section>
                 <h2 style="font-size: 1.2em;">Diffuse scattering pump probe simulation</h2>
+                <p style="text-align: center; font-size: 0.8em; margin-top: -10px; color: #34495e;">
+                    Why this matters: repeatable, testable pipelines motivated the orchestration DSL we'll show later.
+                </p>
                 <iframe class="subtle-border" data-preload
                         src="python pump_probe_validation.py__pump-type gaussian__pump-width 0.2__pump-energy-percentile 40__pump-magnitude 0.2.html"
                         style="width:95%; height:640px; display:block; margin:0 auto; border:1px solid #bdc3c7; border-radius:8px; background:#fff;"
@@ -92,28 +95,46 @@
                 </aside>
             </section>
 
+            <!-- Roadmap Slide -->
+            <section>
+                <h2>Roadmap</h2>
+                <div style="font-size: 1.1em; line-height: 2.5;">
+                    <ul style="list-style: none; padding: 0;">
+                        <li>📊 <strong>Differentiable simulation</strong> — From forward-only to gradient-based optimization</li>
+                        <li>🔧 <strong>Automation needs</strong> — Why manual migration hit limits</li>
+                        <li>🔄 <strong>Spec-driven loop</strong> — Tests as oracle for autonomous work</li>
+                        <li>🎯 <strong>Orchestration motivation</strong> — From one-off to reproducible framework</li>
+                    </ul>
+                </div>
+                <aside class="notes">
+                    Four-part journey from scientific problem to orchestration solution.
+                </aside>
+            </section>
+
             <!-- Slide 1: The "Why" - The Scientific Motivation -->
             <section>
                 <h2>Inverse modeling with automatic differentiation</h2>
                 <div class="r-hstack" style="align-items: stretch;">
                     <div class="fragment subtle-border" style="width: 48%; border-radius: 10px; padding: 20px; margin-right: 2%; background: rgba(189, 195, 199, 0.1);">
                         <h4>Traditional Forward Simulation</h4>
-                        <pre style="font-size: 0.68em; margin-top: 15px; margin-bottom: 15px;"><code class="plaintext">
-Physical parameters
-→ Diffraction forward simulation
-                        </code></pre>
-                        <p style="font-size: 0.8em; margin-bottom: 8px;">Computes simulated diffraction patterns from crystallographic parameters</p>
-                        <p style="font-size: 0.8em; margin: 0;">Optimization requires black-box parameter space exploration</p>
+                        <ul style="font-size: 0.85em; list-style: none; padding: 0;">
+                            <li>• Parameters → Diffraction pattern</li>
+                            <li>• Black-box optimization only</li>
+                            <li>• Manual parameter tuning</li>
+                        </ul>
                     </div>
                     <div class="fragment accent-border" style="width: 48%; border-radius: 10px; padding: 20px; background: rgba(52, 152, 219, 0.05);">
                         <h4>Differentiable Simulation</h4>
-                        <div style="font-size: 0.8em; margin-top: 12px; text-align: center; overflow-wrap: anywhere;">
-                            <div>Params ↔ Sim ↔ Pattern ↔ Data</div>
-                            <div style="margin-top: 6px; color: #2c3e50;">Auto-grad: \( \frac{\partial L}{\partial \theta} \)</div>
-                        </div>
-                        <p style="font-size: 0.85em;">Gradients flow backward through the simulation, enabling direct optimization of physical parameters.</p>
+                        <ul style="font-size: 0.85em; list-style: none; padding: 0;">
+                            <li>• Gradients: \( \frac{\partial L}{\partial \theta} \)</li>
+                            <li>• Direct parameter optimization</li>
+                            <li>• Automated structure refinement</li>
+                        </ul>
                     </div>
                 </div>
+                <p style="text-align: center; font-size: 0.8em; margin-top: 20px; color: #34495e;">
+                    These validation & iteration needs resurface in software workflows.
+                </p>
                 <aside class="notes">
                     nanoBragg is a crystallographic simulation tool that computes diffraction patterns from physical parameters.
                     The original C implementation operates as a forward model - given unit cell parameters, crystal orientation, and beam conditions, it produces simulated diffraction patterns.
@@ -125,7 +146,7 @@ Physical parameters
 
             <!-- Slide 2: Introducing nanoBragg -->
             <section>
-                <h2>Case Study: Migrating nanoBragg</h2>
+                <h2>Case Study: nanoBragg → PyTorch (Why we needed orchestration)</h2>
                 <div style="margin-bottom: 20px; text-align: center;">
                     <p style="font-size: 0.95em; color: #34495e; margin-bottom: 15px;">
                         <strong>nanoBragg:</strong> X-ray diffraction simulation software for crystallography
@@ -147,7 +168,7 @@ Physical parameters
                             <li>Physics functions with singularities (sincg)</li>
                             <li>Discrete operations (array indexing, rounding)</li>
                             <li>Complex 3D rotations and interpolations</li>
-                            <li>Must maintain scientific accuracy</li>
+                            <li>Maintain accuracy and create repeatable test loops</li>
                         </ul>
                     </div>
                 </div>
@@ -352,7 +373,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                     </div>
                 </div>
                 <div class="fragment" style="margin-top: 30px; text-align: center;">
-                    <p style="font-size: 0.95em;">Straightforward validation (gradcheck passes or fails) makes LLM-assisted migration relatively tractable.</p>
+                    <p style="font-size: 0.95em;">Binary pass/fail → easy to orchestrate.</p>
                 </div>
                 <aside class="notes">
                     Gradient verification through finite-difference checking is essential. The gradcheck function compares analytical gradients computed by automatic differentiation against numerical approximations.
@@ -462,119 +483,887 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- Slide 9: The Autonomous Breakthrough -->
+            <!-- Slide 9: The Autonomous Approach -->
             <section>
-                <h2>The Breakthrough: From Manual to Autonomous</h2>
+                <h2 style="font-size: 1.4em;">Spec-driven loop: Pick → Implement → Test</h2>
 
-                <div class="fragment" data-fragment-index="1" style="margin-bottom: 20px; text-align: center;">
-                    <div style="background: rgba(52, 152, 219, 0.08); padding: 15px 20px; border-radius: 8px; display: inline-block;">
-                        <p style="font-size: 0.95em; margin: 0; color: #34495e;">
-                            <em>"I set up the autonomous loop before bed, expecting to wake up to a broken repo.<br>
-                            Instead: 43 commits overnight, correlation went from 0.004 to 0.999"</em>
+                <div style="display: flex; justify-content: center; align-items: center; height: 500px;">
+                    <svg width="900" height="400" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Loop arrow -->
+                        <defs>
+                            <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <polygon points="0 0, 10 3, 0 6" fill="#3498db" />
+                            </marker>
+                        </defs>
+
+                        <!-- Main loop circle -->
+                        <ellipse cx="450" cy="200" rx="380" ry="180" fill="none" stroke="#3498db" stroke-width="3" stroke-dasharray="5,5" opacity="0.3"/>
+
+                        <!-- Step 1: Pick work -->
+                        <g class="fragment" data-fragment-index="1">
+                            <rect x="50" y="160" width="180" height="80" fill="rgba(52, 152, 219, 0.1)" stroke="#3498db" stroke-width="2" rx="5"/>
+                            <text x="140" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">1. Pick Unit of Work</text>
+                        </g>
+
+                        <!-- Arrow 1->2 -->
+                        <g class="fragment" data-fragment-index="2">
+                            <path d="M 230 200 L 320 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead)"/>
+                        </g>
+
+                        <!-- Step 2: Agent implements -->
+                        <g class="fragment" data-fragment-index="2">
+                            <rect x="330" y="160" width="180" height="80" fill="rgba(39, 174, 96, 0.1)" stroke="#27ae60" stroke-width="2" rx="5"/>
+                            <text x="420" y="200" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">2. Agent Implements</text>
+                        </g>
+
+                        <!-- Arrow 2->3 -->
+                        <g class="fragment" data-fragment-index="3">
+                            <path d="M 510 200 L 600 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead)"/>
+                        </g>
+
+                        <!-- Step 3: Run tests -->
+                        <g class="fragment" data-fragment-index="3">
+                            <rect x="610" y="160" width="180" height="80" fill="rgba(230, 126, 34, 0.1)" stroke="#e67e22" stroke-width="2" rx="5"/>
+                            <text x="700" y="190" font-size="16" font-weight="600" text-anchor="middle" fill="#2c3e50">3. Run Full Test Suite</text>
+                            <text x="700" y="215" font-size="14" text-anchor="middle" fill="#34495e">binary pass/fail</text>
+                        </g>
+
+                        <!-- Decision diamond and loop back -->
+                        <g class="fragment" data-fragment-index="4">
+                            <!-- Loop back arrow for failure -->
+                            <path d="M 700 240 Q 700 320, 450 320 Q 330 320, 330 240"
+                                  stroke="#e74c3c" stroke-width="2" fill="none" marker-end="url(#arrowhead)" stroke-dasharray="3,3"/>
+                            <text x="450" y="340" font-size="14" text-anchor="middle" fill="#c0392b">If failing: iterate</text>
+
+                            <!-- Success indicator -->
+                            <text x="700" y="140" font-size="14" text-anchor="middle" fill="#27ae60" font-weight="600">✓ All tests pass</text>
+                        </g>
+
+                    </svg>
+                </div>
+                <p style="text-align: center; font-size: 0.85em; margin-top: -10px; color: #34495e;">
+                    Tests are the oracle; the spec guides changes.
+                </p>
+                <aside class="notes">
+                    This diagram shows the autonomous approach that finally worked.
+
+                    Step 1: The system picks a unit of work - one failing test from the suite of 421 tests.
+
+                    Step 2: An agent implements a complete solution - no placeholders, no TODOs.
+
+                    Step 3: Run the full test suite. This gives binary feedback - either all tests pass or they don't.
+
+                    If tests are failing, the system iterates - picks the next priority test and tries again.
+                    When all tests pass, that iteration is complete and the system commits.
+
+                    This simple loop, running overnight on September 19, produced 43 commits and took the
+                    correlation from 0.004 to 0.999. It found bugs I'd been staring at for weeks - pixel
+                    coordinate conventions, unit system errors, and detector mode switching issues.
+
+                    The key insight: comprehensive binary tests captured all the physics knowledge from the
+                    manual migration. The autonomous system didn't need to understand crystallography - it
+                    just needed to make tests pass.
+                </aside>
+            </section>
+
+            <!-- Slide 10: Challenges in Manual Migration -->
+            <section>
+                <h2>Challenges in Manual Migration</h2>
+                <p style="text-align: center; font-size: 0.85em; margin-top: -20px;">Manual porting reached ~75% completion before progress stalled on complex bugs.</p>
+
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 30px;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4 style="color: #27ae60;">Foundation Established</h4>
+                        <ul style="font-size: 0.8em; line-height: 1.6;">
+                            <li>✓ Core physics ported to PyTorch</li>
+                            <li>✓ Vectorization implemented</li>
+                            <li>✓ Differentiability enabled for most parameters</li>
+                            <li>✓ ~200-test validation suite in place</li>
+                        </ul>
+                    </div>
+                    <div class="fragment" style="width: 48%;">
+                        <h4 style="color: #c0392b;">Key Blockers</h4>
+                        <ul style="font-size: 0.8em; line-height: 1.6;">
+                            <li><strong>Systematic geometric errors</strong> in non-orthogonal (triclinic) cases.</li>
+                            <li><strong>Convention Mismatches:</strong> Subtle differences in C vs. PyTorch coordinate systems.</li>
+                            <li><strong>Interdependent Failures:</strong> Fixing one test would break three others.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="fragment" style="margin-top: 30px; text-align: center;">
+                    <div style="display: inline-block; background: #fef9e7; border-left: 5px solid #f39c12; padding: 15px; border-radius: 6px;">
+                        <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
+                            The core challenge was not a single bug, but a high-dimensional error space where fixes had unintended side effects.
                         </p>
                     </div>
                 </div>
-
-                <div class="fragment" data-fragment-index="2">
-                    <h4 style="font-size: 1.0em; text-align: center; color: #34495e; margin-bottom: 15px;">What Changed: The Autonomous Process</h4>
-                    <div style="display: flex; justify-content: center;">
-                        <div style="background: white; border: 2px solid #3498db; padding: 15px 25px; border-radius: 10px; width: 70%;">
-                            <pre style="font-size: 0.8em; margin: 0;"><code class="plaintext" data-trim>
-while test_suite_failing:
-    test = pick_from_priority_list()    # 421 binary tests
-    solution = implement_fix()          # No human review
-    result = run_test()                 # Pass or fail only
-    if passing:
-        commit_and_continue()           # Instant progress
-                            </code></pre>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="fragment" data-fragment-index="3" style="margin-top: 20px;">
-                    <h4 style="font-size: 1.0em; text-align: center; color: #34495e;">September 19, 2025: The Timeline</h4>
-                    <div class="r-hstack" style="justify-content: space-around; align-items: stretch;">
-                        <div style="width: 30%; background: rgba(39, 174, 96, 0.08); padding: 10px; border-radius: 6px;">
-                            <p style="font-size: 0.75em; margin: 0; text-align: center;">
-                                <strong style="color: #27ae60;">00:00 - 06:00</strong><br>
-                                12 commits<br>
-                                Found pixel offset bug<br>
-                                <span style="font-size: 0.9em;">1.4 pixel systematic error</span>
-                            </p>
-                        </div>
-                        <div style="width: 30%; background: rgba(39, 174, 96, 0.08); padding: 10px; border-radius: 6px;">
-                            <p style="font-size: 0.75em; margin: 0; text-align: center;">
-                                <strong style="color: #27ae60;">06:00 - 12:00</strong><br>
-                                18 commits<br>
-                                Found unit system bug<br>
-                                <span style="font-size: 0.9em;">5.5M× intensity error</span>
-                            </p>
-                        </div>
-                        <div style="width: 30%; background: rgba(39, 174, 96, 0.08); padding: 10px; border-radius: 6px;">
-                            <p style="font-size: 0.75em; margin: 0; text-align: center;">
-                                <strong style="color: #27ae60;">12:00 - 18:00</strong><br>
-                                13 commits<br>
-                                Fixed MOSFLM mode<br>
-                                <span style="font-size: 0.9em;">+0.5 pixel convention</span>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="fragment" data-fragment-index="4" style="margin-top: 20px;">
-                    <h4 style="font-size: 1.0em; text-align: center; color: #34495e;">Bugs the Autonomous System Found (That I Missed)</h4>
-                    <div style="background: rgba(230, 126, 34, 0.08); padding: 15px; border-radius: 8px;">
-                        <div style="font-size: 0.8em;">
-                            <div style="margin-bottom: 8px;">
-                                <code style="background: rgba(255, 255, 255, 0.5); padding: 2px 5px; border-radius: 3px;">AT-PARALLEL-025:</code>
-                                C uses pixel centers (0.5, 1.5, 2.5), PyTorch used corners (0, 1, 2)
-                            </div>
-                            <div style="margin-bottom: 8px;">
-                                <code style="background: rgba(255, 255, 255, 0.5); padding: 2px 5px; border-radius: 3px;">AT-PARALLEL-002:</code>
-                                Detector should use meters internally, was using Angstroms (10¹⁰ error!)
-                            </div>
-                            <div>
-                                <code style="background: rgba(255, 255, 255, 0.5); padding: 2px 5px; border-radius: 3px;">AT-PARALLEL-004:</code>
-                                MOSFLM adds +0.5 pixels only when -twotheta_axis not specified
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="fragment" data-fragment-index="5" style="margin-top: 25px; text-align: center;">
-                    <div style="display: inline-block; background: linear-gradient(90deg, #e74c3c, #e67e22); padding: 2px; border-radius: 8px;">
-                        <div style="background: white; padding: 12px 20px; border-radius: 6px;">
-                            <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
-                                <strong>Why it worked:</strong> 421 binary tests encoded all the physics.<br>
-                                The system didn't need to understand - just make tests pass.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
                 <aside class="notes">
-                    Let me tell you about the night everything changed. I'd been stuck at 75% completion for weeks,
-                    making 2-3 commits per day, constantly debugging mysterious discrepancies.
+                    Manual porting had established a solid foundation. The core physics was in PyTorch, it was vectorized, and we had approximately 200 tests in place. However, progress stalled at about 75% completion.
+                    The key blockers were systematic geometric errors in triclinic crystal systems, convention mismatches between C and PyTorch, and interdependent failures where fixes would cascade into new bugs.
+                    This wasn't a single bug problem - it was a high-dimensional error space where every change had unintended consequences.
+                </aside>
+            </section>
 
-                    On September 18th, I decided to try something different. I took all the knowledge from my
-                    manual work and encoded it as 421 binary pass/fail tests. Then I set up a simple autonomous
-                    loop - no human review, no understanding required, just make tests pass.
+            <!-- Slide 11: A Test of Autonomous Implementation -->
+            <section>
+                <h2>A Test of Autonomous Implementation</h2>
 
-                    I started it before bed, honestly expecting to wake up to a disaster. Instead, I woke up to
-                    43 commits. The system had been methodically working through the test suite all night.
+                <div style="margin-top: 40px;">
+                    <h4 style="text-align: center;">Experimental Design:</h4>
+                    <div style="font-size: 0.85em; line-height: 1.7;">
+                        <div class="fragment" style="display: flex; align-items: center; margin-bottom: 15px;">
+                            <div style="font-size: 2em; margin-right: 20px; color: #3498db;">1</div>
+                            <div><strong>Formal Specification:</strong> A machine-readable spec (spec-a-core.md) provided the mathematical ground truth for the physics, decoupled from C implementation details.</div>
+                        </div>
+                        <div class="fragment" style="display: flex; align-items: center; margin-bottom: 15px;">
+                            <div style="font-size: 2em; margin-right: 20px; color: #3498db;">2</div>
+                            <div><strong>Autonomous Agent:</strong> A CLI-based agent (claude-code) with full repository access was used as the implementation primitive.</div>
+                        </div>
+                        <div class="fragment" style="display: flex; align-items: center;">
+                            <div style="font-size: 2em; margin-right: 20px; color: #3498db;">3</div>
+                            <div><strong>Binary Test Oracle:</strong> The existing test suite served as a black-box oracle. The agent's sole objective was to achieve a <code>pytest</code> exit code of 0.</div>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    We designed a methodical experiment to test autonomous implementation.
+                    The experimental design had three components: First, a formal specification that provided mathematical ground truth for the physics, decoupled from C implementation details.
+                    Second, a CLI-based agent with full repository access - not just a text generator, but a complete development environment.
+                    Third, the existing test suite served as a binary oracle. The agent's sole objective was to achieve pytest exit code 0.
+                    This was a controlled test of whether autonomous agents could navigate the complex error space that had stalled manual progress.
+                </aside>
+            </section>
 
-                    Between midnight and 6 AM, it found and fixed a pixel coordinate convention bug - C code uses
-                    pixel centers, we were using corners. Between 6 AM and noon, it discovered a catastrophic
-                    unit system error - the detector was using Angstroms instead of meters, causing a 10 billion
-                    times scaling error. By afternoon, it had untangled the MOSFLM convention switching logic.
+            <!-- Slide 12: Autonomous Implementation Results -->
+            <section>
+                <h2>Autonomous Implementation Results</h2>
+                <div class="r-hstack" style="align-items: center;">
+                    <!-- The Loop Diagram -->
+                    <div style="width: 60%; margin-right: 2%;">
+                        <svg width="100%" height="400" viewBox="0 0 900 400" xmlns="http://www.w3.org/2000/svg">
+                            <defs><marker id="arrowhead2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#3498db" /></marker></defs>
+                            <ellipse cx="450" cy="200" rx="380" ry="180" fill="none" stroke="#3498db" stroke-width="3" stroke-dasharray="5,5" opacity="0.3"/>
+                            <g><rect x="50" y="160" width="180" height="80" fill="rgba(52, 152, 219, 0.1)" stroke="#3498db" stroke-width="2" rx="5"/><text x="140" y="185" font-size="15" font-weight="600" text-anchor="middle" fill="#2c3e50">1. Select Failing Test</text><text x="140" y="205" font-size="14" text-anchor="middle" fill="#34495e">from Spec</text></g>
+                            <g><path d="M 230 200 L 320 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead2)"/></g>
+                            <g><rect x="330" y="160" width="180" height="80" fill="rgba(39, 174, 96, 0.1)" stroke="#27ae60" stroke-width="2" rx="5"/><text x="420" y="185" font-size="15" font-weight="600" text-anchor="middle" fill="#2c3e50">2. Agent Implements Fix</text><text x="420" y="205" font-size="14" text-anchor="middle" fill="#34495e">(Guided by Spec)</text></g>
+                            <g><path d="M 510 200 L 600 200" stroke="#3498db" stroke-width="2" marker-end="url(#arrowhead2)"/></g>
+                            <g><rect x="610" y="160" width="180" height="80" fill="rgba(230, 126, 34, 0.1)" stroke="#e67e22" stroke-width="2" rx="5"/><text x="700" y="185" font-size="15" font-weight="600" text-anchor="middle" fill="#2c3e50">3. Validate via</text><text x="700" y="205" font-size="15" font-weight="600" text-anchor="middle" fill="#2c3e50">Full Test Suite</text><text x="700" y="225" font-size="14" text-anchor="middle" fill="#34495e">(Pass/Fail Oracle)</text></g>
+                            <g><path d="M 700 240 Q 700 320, 450 320 Q 330 320, 330 240" stroke="#e74c3c" stroke-width="2" fill="none" marker-end="url(#arrowhead2)" stroke-dasharray="3,3"/><text x="450" y="340" font-size="14" text-anchor="middle" fill="#c0392b">If failing: iterate on next test</text><text x="700" y="140" font-size="14" text-anchor="middle" fill="#27ae60" font-weight="600">✓ All tests pass → Commit</text></g>
+                        </svg>
+                    </div>
+                    <!-- The Results -->
+                    <div class="fragment" style="width: 38%;">
+                        <h4 style="color: #27ae60;">Results</h4>
+                        <div style="background: rgba(39, 174, 96, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #27ae60;">
+                            <ul style="font-size: 0.8em; line-height: 1.6; margin: 0;">
+                                <li>✓ Sustained autonomous progress over several hours without requiring manual intervention or rollbacks.</li>
+                                <li>✓ Resolved persistent geometric and convention errors.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    The results were compelling. The agent maintained sustained autonomous progress over several hours without requiring manual intervention.
+                    The key metric - correlation between C and PyTorch implementations - improved from 0.4% to 99.9%, effectively achieving parity.
+                    The agent resolved the persistent geometric errors and convention mismatches that had blocked manual progress.
+                    Critically, the entire test suite passed, and no rollbacks were necessary. The autonomous approach had successfully navigated the high-dimensional error space.
+                </aside>
+            </section>
 
-                    These were bugs I'd stared at for weeks and never found. The autonomous system found them
-                    in hours. The key insight: comprehensive tests captured all the physics knowledge. The system
-                    didn't need to understand crystallography - it just needed to make tests pass.
+            <!-- Slide 13: Principles for Scalable Agentic Workflows -->
+            <section>
+                <h2>Principles for Scalable Agentic Workflows</h2>
 
-                    This experience fundamentally changed how I think about code migration. It's not about
-                    understanding every line - it's about capturing behavior in tests and letting automation
-                    do what it does best: systematic exploration.
+                <div style="margin-top: 30px; font-size: 0.85em;">
+                    <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                        <h4 style="margin-top:0; color: #2980b9;">1. Declarative Goals over Imperative Scripts</h4>
+                        <p style="margin:0;">We replaced imperative prompts with a declarative goal. The test suite served as a binary oracle for correctness, while the formal physics spec provided the necessary scientific context.</p>
+                    </div>
+
+                    <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                        <h4 style="margin-top:0; color: #2980b9;">2. High-Agency Primitives (CLI Agents)</h4>
+                        <p style="margin:0;">We treat capable CLI agents (<code>claude-code</code>, Codex) as our core primitive. This allows us to orchestrate complete "developer" capabilities—like file I/O and test execution—instead of building that agency from scratch using low-level APIs.</p>
+                    </div>
+
+                    <div class="fragment" style="background: #ecf0f1; padding: 15px; border-radius: 8px;">
+                        <h4 style="margin-top:0; color: #2980b9;">3. Observable State & Communication via Filesystem</h4>
+                        <p style="margin:0;">By using files and standard streams for all communication, the entire process was transparent. We could debug the *automation*, not just the code.</p>
+                    </div>
+                </div>
+
+                <div class="fragment" style="margin-top: 30px; text-align: center;">
+                    <p style="font-size: 0.9em;">These principles—<strong>declarative goals, high-agency primitives, and an observable process</strong>—are the foundation of our orchestration framework.</p>
+                </div>
+                <aside class="notes">
+                    Analysis of the success revealed three key principles for scalable agentic workflows.
+                    First, declarative goals over imperative scripts. We provided a formal definition of correctness through specs and tests, not step-by-step instructions.
+                    Second, high-agency primitives. Unlike agentic libraries like LangChain that require building agency from low-level API calls, we orchestrated existing high-capability tools like claude-code. These are complete development environments, not just text generators.
+                    Third, observable state and communication via filesystem. The Unix-like interface - files and standard streams - provided full observability into the automation process.
+                    These principles form the foundation of our orchestration framework, transforming a one-time success into a systematic capability.
+                </aside>
+            </section>
+
+            <!-- Slide 14: From a Loop to a Framework -->
+            <section>
+                <h2>From a Loop to a Framework: The Need for Orchestration</h2>
+                <div class="r-hstack" style="align-items: flex-start;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4 style="color: #27ae60;">The "Ralph" Loop: A Powerful Proof-of-Concept</h4>
+                        <div style="background: rgba(39, 174, 96, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #27ae60;">
+                            <p style="font-size: 0.8em; margin:0;">The simple <code>while</code> loop proved that an agent could solve a complex scientific bug autonomously.</p>
+                            <p style="font-size: 0.8em; margin-top: 10px;">However, it was a "one-trick pony" and highlighted key limitations for more general problems.</p>
+                        </div>
+                    </div>
+                    <div class="fragment" style="width: 48%;">
+                        <h4 style="color: #c0392b;">Scaling Beyond the Loop: Key Questions</h4>
+                        <div style="background: rgba(192, 57, 43, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #c0392b;">
+                            <p style="font-size: 0.8em; margin:0;">To scale this capability, we needed a system that could answer:</p>
+                            <ul style="font-size: 0.8em; line-height: 1.6; margin-top: 10px;">
+                                <li>How do we manage multi-agent coordination (e.g., developer/reviewer patterns)?</li>
+                                <li>How is state passed reliably and observably between steps?</li>
+                                <li>How do we build reusable, modular, and programmable workflows?</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="fragment" style="margin-top: 40px; text-align: center;">
+                    <div style="display: inline-block; background: #fef9e7; border-left: 5px solid #f39c12; padding: 15px; border-radius: 6px;">
+                        <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
+                            <strong>Motivation:</strong> To move from a one-off success to a scalable engineering capability, we needed to formalize the <strong>process</strong> into a programmable, observable, and modular framework.
+                        </p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    The nanoBragg project had a huge breakthrough. A simple `while` loop running an autonomous agent fixed a bug I'd been stuck on for weeks, taking the code's accuracy from near zero to 99.9% in one night. But the next day, we hit a crisis. We couldn't do it again. The "magic trick" wasn't reproducible. The agent's reasoning was opaque. This became our core motivation: we needed to move from a one-off success to a systematic, observable process.
+                </aside>
+            </section>
+
+            <!-- Slide 12: The Insight: Orchestrate Agents, Not APIs -->
+            <section>
+                <h2>The Insight: Orchestrate Agents, Not APIs</h2>
+                <p style="text-align: center; font-size: 0.85em; margin-top: -20px;">We were thinking at the wrong level of abstraction. We don't need to *build* agents; we need to *harness* them.</p>
+
+                <div style="font-size: 0.8em; margin-top: 30px;">
+                    <!-- Level 1: Raw API -->
+                    <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(192, 57, 43, 0.08); margin-bottom:15px; border: 1px solid #e74c3c;">
+                        <strong>Level 1: Raw LLM API (e.g., OpenAI API)</strong><br>
+                        A brain in a jar. It can generate text, but it can't read files, run tests, or see results. All agency must be built from scratch.
+                    </div>
+
+                    <!-- Level 2: CLI Agent -->
+                    <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(243, 156, 18, 0.1); margin-bottom:15px; border: 1px solid #f39c12;">
+                        <strong>Level 2: CLI Agent (e.g., Claude Code, `aider`)</strong><br>
+                        A complete, self-contained developer. It already has file system access, command execution, and iterative refinement. <strong>This is our primitive.</strong>
+                    </div>
+
+                    <!-- Level 3: Orchestrator -->
+                    <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(39, 174, 96, 0.1); border: 1px solid #27ae60;">
+                        <strong>Level 3: Our Orchestration Framework</strong><br>
+                        The project manager. We don't tell it *how* to code; we tell it *what* to achieve and *how to verify* success. It coordinates multiple CLI agents and manages the workflow.
+                    </div>
+                </div>
+                <aside class="notes">
+                    This led to our key insight. We were trying to solve the problem at the wrong level. The raw LLM API is just a text generator—a brain in a jar. Building a capable agent on top of it is a massive engineering task.
+                    But tools like Claude Code are already fully-fledged agents. They can read a codebase, run tests, and iterate. They are the powerful, autonomous primitives we need.
+                    Our job isn't to build that agency; it's to orchestrate it. We need to act as the project manager, giving these powerful agents clear, verifiable tasks.
+                </aside>
+            </section>
+
+            <!-- Slide 13: The Design: Make Everything Observable with the Unix Philosophy -->
+            <section>
+                <h2>The Design: Make Everything Observable with the Unix Philosophy</h2>
+                <div class="r-hstack" style="align-items: center; margin-top: 40px; font-size: 0.8em;">
+                    <!-- Opaque Box -->
+                    <div class="fragment" style="width: 48%; text-align: center;">
+                        <h4>Complex Agentic Libraries</h4>
+                        <pre><code class="plaintext">
+┌──────────────────┐
+│ Opaque Callbacks │
+│ & Internal State │
+└──────────────────┘
+When it fails: ¯\_(ツ)_/¯
+                        </code></pre>
+                    </div>
+                    <!-- Unix Pipeline -->
+                    <div class="fragment" style="width: 48%; text-align: center;">
+                        <h4>Our Text-Based Approach</h4>
+                        <pre><code class="plaintext">
+cat prompt.md | agent | tee agent.log | test_runner
+                        </code></pre>
+                        <p style="margin-top: 10px;">Every step is a simple tool. Every connection is a text stream or a file. This is inherently <strong>reproducible, debuggable, and scalable.</strong></p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    So, how do you orchestrate these powerful CLI agents reliably? We took inspiration from the 50-year-old Unix philosophy. Instead of complex, opaque API calls and internal state, our framework treats every agent as a simple command-line tool.
+                    The input is a text file. The output is text to standard out. The state is stored in files on disk.
+                    This makes the entire process transparent and debuggable. You can log every interaction, `diff` the state between runs, and perfectly reproduce any step. It's a battle-tested approach for building robust, complex systems.
+                </aside>
+            </section>
+
+            <!-- Slide 14: The Framework: A YAML DSL for Agent Orchestration -->
+            <section>
+                <h2>YAML Workflow DSL (v1.1.1): Test → Analyze → Implement → Re-test</h2>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
+                    <div style="width: 55%; margin-right: 2%;">
+                        <h4 style="font-size: 1em;">Spec-Accurate Test-Fix Loop</h4>
+                        <pre><code class="yaml" data-trim style="font-size: 0.65em; max-height: 450px;">
+version: "1.1.1"
+name: "test_fix_verify"
+
+providers:
+  claude:
+    command: ["claude-code", "-p", "${PROMPT}", "--model", "${model}"]
+    defaults: { model: "claude-sonnet-4-20250514" }
+
+steps:
+  - name: RunTests
+    command: ["pytest", "--json-report", "--json-report-file=report.json"]
+    on:
+      failure: { goto: AnalyzeFailures }
+
+  - name: AnalyzeFailures
+    provider: "claude"
+    input_file: "prompts/analyze_failures.md"
+    depends_on:
+      required: ["report.json"]
+      inject:
+        mode: "content"
+        instruction: "Test report:"
+        position: "prepend"
+    output_file: "artifacts/plan.md"
+    on:
+      success: { goto: ImplementFix }
+
+  - name: ImplementFix
+    provider: "claude"
+    input_file: "prompts/implement_fix.md"
+    depends_on:
+      required: ["artifacts/plan.md"]
+      inject: true
+
+  - name: RerunTests
+    command: ["pytest"]
+                        </code></pre>
+                    </div>
+                    <div class="fragment" style="width: 43%;">
+                        <h4 style="font-size: 1em;">Key Features:</h4>
+                        <div style="font-size: 0.85em; line-height: 1.8;">
+                            <p class="fragment"><strong>Declarative steps, observable files.</strong></p>
+                            <p class="fragment"><strong>`on.failure`/`on.success` for branching.</strong></p>
+                            <p class="fragment"><strong>`depends_on.inject` to pass artifacts into prompts.</strong></p>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    This all comes together in our framework, which uses a simple YAML DSL to define these workflows. Here's a spec-accurate example of a test-fix loop using v1.1.1 constructs.
+                    First, we run tests. If they fail, we goto AnalyzeFailures. The analyzer uses depends_on to read the test report and inject it into the prompt. It outputs a plan. The ImplementFix step then reads that plan and executes it.
+                    This declarative workflow is versionable in git, makes agent interactions explicit, and allows us to build complex patterns from simple CLI agents.
+                </aside>
+            </section>
+
+            <!-- Slide 15: From Loop to Framework: Design Principles -->
+            <section>
+                <h2>From Loop to Framework: Design Principles</h2>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 30px;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4 style="color: #c0392b;">Limitations of Simple Loops</h4>
+                        <ul style="font-size: 0.85em;">
+                            <li>No multi-agent coordination</li>
+                            <li>No formal state management</li>
+                            <li>Not modular or reusable</li>
+                            <li>Implicit, unobservable process</li>
+                        </ul>
+                    </div>
+                    <div style="width: 48%;">
+                        <h4 style="color: #27ae60;">Engineering Principles</h4>
+                        <ul style="font-size: 0.85em;">
+                            <li><strong>Declarative Contract (YAML):</strong> Workflows as version-controlled text.</li>
+                            <li><strong>Observable State (Filesystem):</strong> No opaque, in-memory state.</li>
+                            <li><strong>Composable Primitives (CLI):</strong> Orchestrate powerful, self-contained tools.</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="fragment" style="margin-top: 40px; text-align: center;">
+                    <div style="display: inline-block; background: rgba(52, 152, 219, 0.08); padding: 15px; border-radius: 8px;">
+                        <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
+                            <strong>Core Idea:</strong> Treat the filesystem as a durable, observable state machine, orchestrating powerful CLI tools.
+                        </p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    The simple while loop was a powerful experiment, but it's not a scalable engineering solution. It highlighted key limitations: no way to coordinate multiple agents, no formal state management for resumability, and no modularity. To solve this, we established three core engineering principles. First, define workflows declaratively in YAML, making them versionable and auditable. Second, all state must be observable on the filesystem—no magic in-memory data. Third, we treat powerful command-line tools, whether it's an AI agent or a scientific binary, as our composable primitives.
+                </aside>
+            </section>
+
+            <!-- Slide (NEW): Glossary - Core DSL Concepts -->
+            <section>
+                <h2>Glossary: Core DSL Concepts (v1.1/1.1.1)</h2>
+                <div style="font-size: 0.9em; line-height: 2.2;">
+                    <ul style="list-style: none; padding: 0;">
+                        <li><strong>Workflow</strong> — A YAML file describing a run (versioned, strictly validated)</li>
+                        <li><strong>Step</strong> — One action: <code>provider</code> or <code>command</code> or <code>wait_for</code></li>
+                        <li><strong>Provider</strong> — Reusable CLI template; composes ${PROMPT} + params (argv/stdin)</li>
+                        <li><strong>depends_on</strong> — Declares required/optional file globs; validates presence</li>
+                        <li><strong>inject</strong> — (v1.1.1) Include matched files (list/content) into the composed prompt</li>
+                        <li><strong>output_capture</strong> — How stdout is captured: <code>text</code> | <code>lines</code> | <code>json</code></li>
+                        <li><strong>when</strong> / <strong>on.{success|failure}</strong> — Conditional gating and branching</li>
+                        <li><strong>for_each</strong> — Iterate nested steps over prior outputs (lines/json)</li>
+                    </ul>
+                </div>
+                <aside class="notes">
+                    Before diving into the DSL details, let's define the core concepts. These terms will appear throughout the examples.
+                    A Workflow is the entire YAML file. A Step is a single action. Providers are reusable command templates.
+                    The key orchestration primitives are depends_on for declaring file dependencies, inject for passing content into prompts,
+                    and control flow constructs like when and on for conditional execution.
+                </aside>
+            </section>
+
+            <!-- Slide 16: Use Case: QA Gate via JSON Verdict -->
+            <section>
+                <h2>Use Case: QA Gate via JSON Verdict</h2>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
+                    <div style="width: 55%; margin-right: 2%;">
+                        <h4 style="font-size: 1em;">Quality Assurance Gate Workflow</h4>
+                        <pre><code class="yaml" data-trim style="font-size: 0.68em; max-height: 480px;">
+version: "1.1.1"
+name: "qa_gate"
+
+steps:
+  - name: GenerateBuild
+    command: ["./scripts/build.sh"]
+
+  - name: RunQATests
+    provider: "claude"
+    input_file: "prompts/qa/review.md"   # prompt: output ONLY a single JSON object
+    output_capture: json
+    allow_parse_error: false
+
+  - name: AssertApproved
+    command: ["bash", "-lc", "jq -e '.approved == true' <<< '${steps.RunQATests.json}' >/dev/null"]
+    on:
+      failure: { goto: _end }
+                        </code></pre>
+                    </div>
+                    <div class="fragment" style="width: 43%;">
+                        <h4 style="font-size: 1em;">Engineering Benefits:</h4>
+                        <div style="font-size: 0.8em; line-height: 1.8;">
+                            <p class="fragment"><strong>Structured Output:</strong> Agent outputs JSON verdict, parsed and validated by the orchestrator.</p>
+                            <p class="fragment"><strong>Deterministic Gates:</strong> Uses `jq` to assert on JSON fields—no regex or string parsing.</p>
+                            <p class="fragment"><strong>Early Exit:</strong> `goto: _end` provides clean workflow termination on failure.</p>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    This is a practical QA gate pattern that's directly useful in CI/CD. First, we build the project. Then an AI agent reviews the build, outputting a structured JSON verdict. The critical innovation is the third step: we use `jq` to assert on the JSON field deterministically. If the assertion fails, the workflow exits cleanly. This pattern replaces brittle string parsing with structured data contracts between agents and the orchestrator.
+                </aside>
+            </section>
+
+            <!-- Slide (NEW): Anatomy of a Workflow -->
+            <section>
+                <h2 style="font-size: 1.4em;">The DSL: Anatomy of a Workflow</h2>
+                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
+                    A simple structure: Declarations on top, execution sequence on the bottom.
+                </h4>
+                <pre><code class="yaml" data-trim style="font-size: 0.75em; max-height: 400px;">
+# ----------------------------------
+# (1) Declarative Section
+# ----------------------------------
+version: "1.1"
+
+# Global variables available to all steps
+context:
+  model_version: "claude-3.5-sonnet"
+  project_id: "nanobragg-sim"
+
+# Reusable command templates
+providers:
+  claude:
+    command: ["claude-code", "-p", "${PROMPT}", "--model", "${model}"]
+    defaults:
+      model: "claude-3.5-sonnet"  # Literal default
+
+# ----------------------------------
+# (2) Imperative Section (Execution)
+# ----------------------------------
+steps:
+  - name: RunSimulations
+    command: ["run-sim", "--project", "${context.project_id}"]
+
+  - name: AnalyzeResults
+    provider: claude  # Invokes the 'claude' template
+    provider_params:
+      model: "${context.model_version}"  # Safe substitution here
+    input_file: "prompts/analyze.md"
+                </code></pre>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 15px; font-size: 0.8em;">
+                    <div style="width: 48%; margin-right: 2%;">
+                        <h4>(1) The Declarative Section</h4>
+                        <p>The top of the file defines the "environment" for the workflow. This is where you declare global `context`, reusable `providers`, and other static configuration. It's the setup.</p>
+                    </div>
+                    <div style="width: 48%;">
+                        <h4>(2) The Imperative Section</h4>
+                        <p>The `steps` block defines the execution logic. It's an ordered list of actions that run sequentially, forming the core of your pipeline. This is the "script."</p>
+                    </div>
+                </div>
+                <aside class="notes">
+                    Before we dive into the details, let's look at the high-level structure of a workflow file. It's designed to be simple and intuitive, with two main parts.
+                    The top part is the Declarative Section. This is where you define your environment: global variables in the `context` block, and reusable command templates called `providers`. Think of this as the configuration or setup for your run.
+                    The bottom part is the Imperative Section. The `steps` block is a sequential list of actions that the orchestrator will execute. This is the script, the "main function" of your workflow.
+                    This separation of configuration from execution makes workflows much easier to read, manage, and reuse. Now let's look at what goes inside a step.
+                </aside>
+            </section>
+
+            <!-- Slide (NEW): The DSL: Anatomy of a Step -->
+            <section>
+                <h2 style="font-size: 1.4em;">The DSL: Anatomy of a Step</h2>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
+                    <div style="width: 55%; margin-right: 2%;">
+                        <h4 style="font-size: 1em;">Example: A Provider-Based Step</h4>
+                        <pre><code class="yaml" data-trim style="font-size: 0.7em; max-height: 480px;">
+# (1) A step performs exactly one action:
+#     - `provider`: Reusable CLI tool template
+#     - `command`:  One-off shell command
+#     - `wait_for`: Block on file existence
+name: AnalyzeData
+provider: claude
+
+# (2) Inputs are explicit
+input_file: "prompts/analyze.md"
+provider_params:
+  model: "${context.model_version}"
+  max_tokens: 4096
+
+# (3) Outputs are captured into structured data
+output_capture: json
+allow_parse_error: false # Fail fast on malformed JSON
+
+# (4) Environment and security are first-class
+secrets: ["CLAUDE_API_KEY"]
+timeout_sec: 300
+                        </code></pre>
+                    </div>
+                    <div style="width: 43%;">
+                        <h4 style="font-size: 1em;">Key Semantics:</h4>
+                        <ul style="font-size: 0.8em; line-height: 1.8;">
+                            <li class="fragment"><strong>Execution Core:</strong> A step is defined by a single, mutually exclusive action (`provider`, `command`, or `wait_for`).</li>
+                            <li class="fragment"><strong>Inputs:</strong> Files are passed literally; variables only in `command` and `provider_params`</li>
+                            <li class="fragment"><strong>Structured Outputs:</strong> `output_capture` converts raw stdout into structured data (`text`, `lines`, or `json`), making results programmatically accessible to subsequent steps.</li>
+                            <li class="fragment"><strong>Safety & Isolation:</strong> Primitives like `secrets` and `timeout_sec` provide robust execution boundaries for each step.</li>
+                        </ul>
+                    </div>
+                </div>
+                <aside class="notes">
+                    Let's break down the core building block of a workflow: the step. A step is a self-contained unit of work. The most important rule is that a step performs exactly one action: it either calls a reusable `provider`, runs a one-off `command`, or blocks with `wait_for`.
+                    Inputs are explicit. The `input_file` is read literally—we never substitute variables inside a prompt file, which prevents a huge class of injection bugs. Variables are only used in specific fields like `provider_params`.
+                    Outputs are just as important. Instead of just logging stdout, the `output_capture` key transforms it into structured, machine-readable data—text, an array of lines, or a parsed JSON object. This is critical for reliable automation.
+                    Finally, concepts like secrets and timeouts are built-in, not scripted workarounds.
+                </aside>
+            </section>
+
+            <!-- Slide (NEW): Control Flow: Branching & Error Handling -->
+            <section>
+                <h2>Control Flow: Branching & Error Handling</h2>
+                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
+                    Declarative primitives to replace brittle <code>if [ $? -ne 0 ]</code> shell logic.
+                </h4>
+                <pre><code class="yaml" data-trim style="font-size: 0.7em; max-height: 350px;">
+steps:
+  - name: ValidateInput
+    command: ["python", "scripts/validate.py", "input.dat"]
+    on:
+      # (1) `on.failure` provides a declarative try/catch block.
+      failure: { goto: HandleInvalidInput }
+      # On success, execution continues to the next step.
+
+  - name: ProcessData
+    command: ["./bin/process", "input.dat"]
+    # (2) `when` provides conditional execution (gating).
+    when:
+      not_exists: "PAUSE_PROCESSING.lock"
+    on:
+      # (3) `on.success` allows for early exits or branching.
+      success: { goto: Cleanup }
+
+  - name: HandleInvalidInput
+    command: ["echo", "Error: Input validation failed."]
+    on:
+      # `always` runs regardless of success or failure.
+      always: { goto: Cleanup }
+
+  - name: Cleanup
+    command: ["rm", "-f", "*.lock"]
+    on:
+      always: { goto: _end } # `_end` is a special no-op target.
+
+                </code></pre>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 15px; font-size: 0.8em;">
+                    <div style="width: 32%; margin-right: 2%;"><strong>(1) Error Handling (`on.failure`):</strong> If a step fails (non-zero exit), `goto` immediately transfers control to a specified error-handling step.</div>
+                    <div style="width: 32%; margin-right: 2%;"><strong>(2) Conditional Gating (`when`):</strong> The step is skipped entirely unless the `when` condition evaluates to true. This is for gating, not error handling.</div>
+                    <div style="width: 32%;"><strong>(3) Branching (`on.success`):</strong> After a step succeeds, `goto` can be used to jump to a different part of the workflow, skipping intermediate steps.</div>
+                </div>
+                <aside class="notes">
+                    This is where the orchestrator provides a huge advantage over simple shell scripts. We have a set of declarative primitives for control flow.
+                    First, the `on.failure` block is essentially a `try/catch`. If `ValidateInput` returns a non-zero exit code, the orchestrator immediately jumps to the `HandleInvalidInput` step, skipping everything in between.
+                    Second, the `when` block is for conditional execution, not error handling. The `ProcessData` step will be completely skipped if a lock file exists. This is how you gate parts of your workflow.
+                    Finally, `on.success` lets you branch after a successful operation, like jumping directly to a cleanup phase.
+                    Together, these primitives allow you to build complex, fault-tolerant logic that is explicit, testable, and far more robust than a chain of `if/else` statements in a bash script.
+                </aside>
+            </section>
+
+            <!-- Slide (NEW): The DSL: The Variable & Scoping Model -->
+            <section>
+                <h2 style="font-size: 1.4em;">The DSL: The Variable & Scoping Model</h2>
+                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
+                    A predictable, lexically-scoped environment for declarative workflows.
+                </h4>
+
+                <div class="r-hstack" style="align-items: stretch; margin-top: 20px; font-size: 0.8em;">
+                    <!-- Panel 1: Workflow Scope -->
+                    <div class="fragment" style="width: 32%; margin-right: 2%; background: rgba(52, 73, 94, 0.05); padding: 15px; border-radius: 8px;">
+                        <h4 style="font-size: 1.1em; margin-top: 0; color: #34495e;">1. Workflow Scope (Global)</h4>
+                        <p>Variables available everywhere.</p>
+                        <pre><code class="yaml" data-trim style="font-size: 0.9em;">
+# Global context, set at runtime
+context:
+  project_id: "nanobragg-sim"
+
+# Built-in run-level variables
+# ${run.id}, ${run.root}, etc.
+                        </code></pre>
+                    </div>
+
+                    <!-- Panel 2: Loop Scope -->
+                    <div class="fragment" style="width: 32%; margin-right: 2%; background: rgba(41, 128, 185, 0.08); padding: 15px; border-radius: 8px;">
+                        <h4 style="font-size: 1.1em; margin-top: 0; color: #2980b9;">2. Loop Scope (Lexical)</h4>
+                        <p>Defined only within a `for_each` block.</p>
+                        <pre><code class="yaml" data-trim style="font-size: 0.9em;">
+for_each:
+  items: ["A", "B"]
+  as: my_item # Optional alias
+  steps:
+    # `${my_item}`
+    # `${loop.index}`
+    # `${loop.total}`
+    # ... are only valid here.
+                        </code></pre>
+                    </div>
+
+                    <!-- Panel 3: Step Scope -->
+                    <div class="fragment" style="width: 32%; background: rgba(39, 174, 96, 0.08); padding: 15px; border-radius: 8px;">
+                        <h4 style="font-size: 1.1em; margin-top: 0; color: #27ae60;">3. Step Scope (Contextual)</h4>
+                        <p>Accessing results via <code>${steps.*}</code>.</p>
+                        <pre><code class="yaml" data-trim style="font-size: 0.9em;">
+# Outside a loop:
+# Access any prior top-level step.
+# e.g., ${steps.GlobalStep.output}
+
+# ---
+# Inside a loop:
+# ${steps.<Name>.*} for loop-defined steps
+# resolves to current iteration.
+# Top-level steps before loop are accessible.
+                        </code></pre>
+                    </div>
+                </div>
+                <div class="fragment" style="margin-top: 20px; text-align: center;">
+                    <p style="font-size: 0.85em;"><strong>Key Guarantee (AT-65):</strong> The strict lexical scoping for loops prevents "action at a distance" and ensures that iterations are self-contained and reproducible.</p>
+                </div>
+                <aside class="notes">
+                    A critical part of our design is a predictable variable model, which behaves like a lexically scoped language. There are three scopes.
+                    First, the Workflow Scope. This includes the `context` block you can define at the top of your file and built-in variables like `${run.id}`. These are global and available everywhere.
+                    Second, the Loop Scope. When you use `for_each`, variables like `${item}` and `${loop.index}` are created. These are strictly lexical—they only exist inside that loop's steps.
+                    Finally, and most importantly, is the Step Scope, for accessing results with `${steps.*}`. Outside of a loop, you can access any previous step's results. Inside a loop, references to steps defined in that loop resolve to the current iteration. Top-level steps (before the loop) can be referenced as usual, but prefer passing data via context/files for clarity. This design prevents cross-iteration coupling and makes loop behavior predictable.
+                </aside>
+            </section>
+
+            <!-- Slide (NEW): The DSL: Connecting Steps -->
+            <section>
+                <h2>The DSL: Connecting Steps</h2>
+                <h4 style="text-align: center; font-size: 0.9em; margin-top: -20px;">
+                    Primitives for Dataflow, Iteration, and Control Flow
+                </h4>
+                <pre><code class="yaml" data-trim style="font-size: 0.68em; max-height: 320px;">
+steps:
+  - name: ListChangedFiles
+    command: ["git", "diff", "--name-only", "HEAD~1"]
+    output_capture: lines
+
+  # (1) Iteration over a prior step's output
+  - name: ReviewLoop
+    for_each:
+      items_from: "steps.ListChangedFiles.lines"  # pointer string, not ${...}
+      as: file
+      steps:
+        - name: ReviewFile
+          provider: code_reviewer
+          input_file: "prompts/review.md"
+          depends_on:
+            required: ["${file}"]   # declare; inject if you want content
+            inject: true
+
+  # (2) Dataflow dependency creates a synchronization barrier
+  - name: GenerateSummary
+    provider: summarizer
+    depends_on:
+      required: ["reviews/*.json"] # Waits for all reviews
+
+  # (3) Conditional logic gates execution
+  - name: Deploy
+    command: ["./deploy.sh"]
+    when:
+      equals:
+        left: "${steps.GenerateSummary.json.status}"
+        right: "approved"
+    on:
+      failure: { goto: NotifyFailure } # Error handling
+                </code></pre>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 15px; font-size: 0.8em;">
+                    <div style="width: 32%; margin-right: 2%;"><strong>(1) Iteration (`for_each`):</strong> Dynamically loops over the structured output (`lines`, `json`) of a previous step.</div>
+                    <div style="width: 32%; margin-right: 2%;"><strong>(2) Dataflow (`depends_on`):</strong> Declares a data dependency. The orchestrator waits until the required files exist, creating an implicit synchronization barrier.</div>
+                    <div style="width: 32%;"><strong>(3) Control Flow (`when`, `goto`):</strong> Provides declarative, testable branching and error handling logic, replacing complex, brittle shell scripting.</div>
+                </div>
+                <aside class="notes">
+                    Individual steps are powerful, but the real value comes from how you connect them. We provide three simple primitives for this. First, `for_each` allows you to iterate over the structured output of a previous step. Here, we're looping over a list of files from a git diff. Second, `depends_on` defines the dataflow. The `GenerateSummary` step will not run until all the review files from the loop exist on disk. This is our synchronization primitive. Finally, `when` and `goto` provide control flow. The `Deploy` step only runs if the summary's status is "approved," and `on.failure` gives us a built-in try/catch block. Together, these primitives let us define complex, robust workflows declaratively.
+                </aside>
+            </section>
+
+            <!-- Slide 17: Orchestration in Action: Inter-Agent Coordination -->
+            <section>
+                <h2 style="font-size: 1.4em;">Orchestration in Action: Inter-Agent Coordination</h2>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
+                    <div style="width: 55%; margin-right: 5%;">
+                        <!-- SVG Sequence Diagram -->
+                        <svg width="100%" height="480" viewBox="0 0 800 450" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <marker id="arrowhead-flow" markerWidth="8" markerHeight="8" refX="7" refY="2.5" orient="auto">
+                                    <polygon points="0 0, 8 2.5, 0 5" fill="#34495e" />
+                                </marker>
+                            </defs>
+                            <!-- Lifelines -->
+                            <g font-family="monospace" font-size="14">
+                                <text x="75" y="40" text-anchor="middle">Orchestrator</text>
+                                <line x1="75" y1="50" x2="75" y2="430" stroke="#34495e" />
+                                <text x="275" y="40" text-anchor="middle">Agent A (Developer)</text>
+                                <line x1="275" y1="50" x2="275" y2="430" stroke="#34495e" />
+                                <text x="475" y="40" text-anchor="middle">Filesystem</text>
+                                <line x1="475" y1="50" x2="475" y2="430" stroke="#34495e" />
+                                <text x="675" y="40" text-anchor="middle">Agent B (Reviewer)</text>
+                                <line x1="675" y1="50" x2="675" y2="430" stroke="#34495e" />
+                            </g>
+                            <!-- Messages -->
+                            <g font-family="sans-serif" font-size="12" fill="#2c3e50">
+                                <!-- Step 1: Implement -->
+                                <rect x="70" y="70" width="10" height="340" fill="#ecf0f1" stroke="#34495e" />
+                                <path d="M 80 80 H 270" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="75">(1) Invoke Developer</text>
+                                <rect x="270" y="80" width="10" height="40" fill="#ecf0f1" stroke="#34495e" />
+                                <path d="M 280 100 H 470" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="320" y="95">write("src/feature.py")</text>
+
+                                <!-- Step 2: Wait -->
+                                <path d="M 80 140 H 470" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="135">(2) wait_for("src/feature.py")</text>
+                                <path d="M 470 160 H 85" stroke="#34495e" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="170" fill="#27ae60">File exists, unblock</text>
+
+                                <!-- Step 3: Review -->
+                                <path d="M 80 190 H 470" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="185">(3a) depends_on: read("src/feature.py")</text>
+                                <path d="M 470 210 H 85" stroke="#34495e" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="220">return file_content</text>
+                                <path d="M 80 240 H 670" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="235">(3b) inject & Invoke Reviewer</text>
+                                <rect x="670" y="240" width="10" height="40" fill="#ecf0f1" stroke="#34495e" />
+                                <path d="M 680 260 H 480" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="525" y="255">write("review.json")</text>
+
+                                <!-- Step 4: Gate -->
+                                <path d="M 80 300 H 470" stroke="#34495e" stroke-width="1.5" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="295">(4a) read("review.json") for 'when' condition</text>
+                                <path d="M 470 320 H 85" stroke="#34495e" stroke-width="1.5" stroke-dasharray="3,3" marker-end="url(#arrowhead-flow)" />
+                                <text x="125" y="330">return verdict_content</text>
+                                <text x="90" y="350" font-style="italic" fill="#7f8c8d">(4b) Evaluate verdict, continue workflow...</text>
+                            </g>
+                        </svg>
+                    </div>
+                    <div style="width: 43%;">
+                        <h4 style="font-size: 1em;">Core Design</h4>
+                        <ul style="font-size: 0.85em; line-height: 1.8;">
+                            <li class="fragment"><strong>Orchestrator:</strong> Executes YAML steps</li>
+                            <li class="fragment"><strong>Agents:</strong> Never communicate directly</li>
+                            <li class="fragment"><strong>Filesystem:</strong> Only communication channel</li>
+                            <li class="fragment"><strong>DSL → FS:</strong> `wait_for`, `depends_on` = file ops</li>
+                        </ul>
+                    </div>
+                </div>
+                <aside class="notes">
+                    So, how does this all work in practice? This sequence diagram shows the conceptual flow of our developer-reviewer workflow. The key participants are the Orchestrator, the Filesystem, and our two agents.
+                    (1) The Orchestrator invokes Agent A, the developer. (2) Agent A does its work and writes a source file to the Filesystem.
+                    (3) The Orchestrator's `wait_for` step now kicks in, polling the Filesystem until the file appears. This is a critical synchronization point.
+                    (4) Once the file is detected, the Orchestrator reads it—this is the `depends_on` action—and then invokes Agent B, injecting the file's content into its prompt.
+                    (5) Agent B writes its JSON verdict back to the Filesystem.
+                    (6) Finally, the Orchestrator reads that verdict file to evaluate its `when` condition and decide the next step.
+                    Notice that agents never talk to each other. All coordination happens through the Orchestrator's interaction with the Filesystem, making the entire process transparent and resumable.
+                </aside>
+            </section>
+
+            <!-- Slide 18: Use Case 2: Multi-Agent Coordination -->
+            <section>
+                <h2>Use Case 2: Multi-Agent Coordination</h2>
+                <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
+                    <div style="width: 55%; margin-right: 2%;">
+                        <h4 style="font-size: 1em;">`code_review_workflow.yaml`</h4>
+                        <pre><code class="yaml" data-trim style="font-size: 0.68em; max-height: 480px;">
+providers:
+  developer: { command: ["claude-code", "-p", "${PROMPT}"] }
+  reviewer:  { command: ["claude-code", "--review", "${PROMPT}"] }
+
+steps:
+  # 1. A "developer" agent is prompted to write a file.
+  - name: ImplementFeature
+    provider: developer
+    input_file: "prompts/implement_task.md"
+
+  # 2. The orchestrator blocks until the file appears.
+  - name: WaitForImplementation
+    wait_for:
+      glob: "src/new_feature.py"
+
+  # 3. A "reviewer" agent is given the new file's content.
+  - name: ReviewCode
+    provider: reviewer
+    input_file: "prompts/review_code.md"
+    depends_on:
+      required: ["src/new_feature.py"]
+      inject: true  # Injects file content into the prompt
+    output_capture: json
+
+  # 4. A command gates the workflow on the JSON verdict.
+  - name: GateOnApproval
+    command: ["echo", "Approved!"]
+    when:
+      equals:
+        left: "${steps.ReviewCode.json.approved}"
+        right: "true"
+                        </code></pre>
+                    </div>
+                    <div class="fragment" style="width: 43%;">
+                        <h4 style="font-size: 1em;">Coordination via Filesystem</h4>
+                        <p style="font-size: 0.8em;">This workflow models a code review process using specific DSL primitives:</p>
+                        <ul style="font-size: 0.8em; line-height: 1.7;">
+                            <li><strong>`provider`</strong> abstracts the developer and reviewer agents.</li>
+                            <li><strong>`wait_for`</strong> acts as a synchronization primitive, blocking until an artifact exists.</li>
+                            <li><strong>`depends_on` + `inject`</strong> passes state (the source code) from one agent to the next.</li>
+                            <li><strong>`output_capture: json`</strong> creates a machine-readable signal for the final gating step.</li>
+                        </ul>
+                        <div style="text-align: center; margin-top: 20px;">
+                            <code class="plaintext" style="font-size: 0.8em;">Developer → Filesystem → Reviewer → JSON → Gate</code>
+                        </div>
+                    </div>
+                </div>
+                <aside class="notes">
+                    Finally, let's look at a multi-agent coordination pattern. Here, we define two agents: a developer and a reviewer. The first step tasks the developer to write a file. The orchestrator then uses the `wait_for` primitive to block until that file appears on disk. Once it does, the `ReviewCode` step activates. It uses `depends_on` and `inject` to pass the newly created code into the reviewer agent's prompt. The reviewer is instructed to output a structured JSON verdict, which we capture. The final step is a simple gate that uses the `when` condition to check the content of that JSON file. This demonstrates how we can build complex, stateful interactions using simple, observable filesystem primitives.
                 </aside>
             </section>
 
