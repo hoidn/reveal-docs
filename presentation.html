@@ -93,15 +93,15 @@
 
             <!-- Intro: Why differentiable simulators @ SLAC / LCLS -->
             <section>
-                <h2>Why differentiable simulators @ SLAC / LCLS</h2>
-                <ul style="font-size:0.95em; line-height:1.8;">
+                <h2 style="font-size: 1.4em;">Why differentiable simulators @ SLAC / LCLS</h2>
+                <ul style="font-size:0.85em; line-height:1.7;">
                     <li><strong>Scientific value:</strong> inverse problems (fit structure/fields), uncertainty estimates, and fast feedback during beamtime</li>
                     <li><strong>Operational value:</strong> higher throughput decisions (tuning, targeting, triage) from limited experiment time</li>
                     <li><strong>Engineering cost:</strong> migrate trusted C/Fortran/HPC codes into AD frameworks <em>without</em> losing fidelity or speed</li>
                     <li><strong>Gap:</strong> this is harder than code translation; it often needs algorithmic redesign for gradients</li>
                 </ul>
                 <div style="margin-top:12px; text-align:center;">
-                    <span class="banner">Value ↑ → engineering burden ↑ → we need help (tests, automation, and sometimes LLMs)</span>
+                    <span class="banner" style="font-size: 0.85em;">Value ↑ → engineering burden ↑ → we need help (tests, automation, and sometimes LLMs)</span>
                 </div>
             </section>
 
@@ -195,6 +195,70 @@
                 </aside>
             </section>
 
+            <!-- Bragg vs Diffuse explanation -->
+            <section>
+                <h2 style="font-size:1.2em;">Bragg vs Diffuse in Protein Crystals (why both matter)</h2>
+
+                <div class="r-hstack" style="align-items:flex-start; gap:2%;">
+                    <div style="width:48%; border:1px solid #bdc3c7; border-radius:8px; padding:12px;">
+                        <h4 style="font-size:0.95em; margin-top:0;">Bragg peaks → average structure</h4>
+                        <ul style="font-size:0.8em; line-height:1.6; margin:0;">
+                            <li>Sharp spots = periodic lattice; reports mean atomic positions</li>
+                            <li>Sensitive to unit cell, symmetry, global geometry</li>
+                            <li>Great for "static" models; weak on correlated motions</li>
+                        </ul>
+                        <svg width="100%" height="90" style="margin-top:8px;">
+                            <rect width="100%" height="100%" fill="white" stroke="#eee"/>
+                            <line x1="10" y1="45" x2="320" y2="45" stroke="#ddd"/>
+                            <circle cx="40" cy="45" r="3"/><circle cx="100" cy="45" r="3"/>
+                            <circle cx="160" cy="45" r="3"/><circle cx="220" cy="45" r="3"/>
+                            <circle cx="280" cy="45" r="3"/>
+                            <text x="6" y="20" font-size="10" fill="#7f8c8d">Bragg</text>
+                        </svg>
+                    </div>
+
+                    <div style="width:48%; border:1px solid #bdc3c7; border-radius:8px; padding:12px;">
+                        <h4 style="font-size:0.95em; margin-top:0;">Diffuse scattering → correlated motions</h4>
+                        <ul style="font-size:0.8em; line-height:1.6; margin:0;">
+                            <li>Continuous "haze" between peaks; reports collective dynamics</li>
+                            <li>Encodes lattice & intramolecular correlations (PDOS bands)</li>
+                            <li>Critical for THz pump–probe: driven modes reshape the haze</li>
+                        </ul>
+                        <svg width="100%" height="90" style="margin-top:8px;">
+                            <rect width="100%" height="100%" fill="white" stroke="#eee"/>
+                            <defs>
+                                <radialGradient id="haze" cx="50%" cy="50%">
+                                    <stop offset="0%" stop-color="#000" stop-opacity="0.25"/>
+                                    <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+                                </radialGradient>
+                            </defs>
+                            <circle cx="40" cy="45" r="3"/><circle cx="100" cy="45" r="3"/>
+                            <circle cx="160" cy="45" r="3"/><circle cx="220" cy="45" r="3"/>
+                            <circle cx="280" cy="45" r="3"/>
+                            <ellipse cx="160" cy="45" rx="130" ry="18" fill="url(#haze)"/>
+                            <text x="6" y="20" font-size="10" fill="#7f8c8d">Diffuse</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <div style="margin-top:14px;">
+                    <div class="banner">
+                        Why <em>differentiable</em> simulation: fit models to Bragg <strong>and</strong> diffuse by
+                        optimizing physics parameters (e.g., elastic/ENM constants, PDOS weights, pump bandwidth),
+                        and design THz pump–probe at LCLS/LCLS‑II‑HE with gradients instead of manual tuning.
+                    </div>
+                </div>
+
+                <aside class="notes">
+                    • Bragg = mean structure; Diffuse = correlated motions across the lattice and within proteins.
+                    • THz pump selectively excites low‑frequency modes; both Bragg positions/intensities and diffuse
+                      patterns change over sub‑cycle delays. We want an end‑to‑end model that predicts total scattering,
+                      not Bragg-only. (Exec summary + Objectives: simulate THz‑pumped protein crystals; unify Bragg/diffuse.)
+                    • Differentiable simulators let us invert: gradients wrt PDOS/ENM parameters, pump bandwidth,
+                      unit-cell changes → data-consistent dynamics. This is exactly the DynaBoost plan for SLAC/LCLS.
+                </aside>
+            </section>
+
             <!-- Hook Slide: Interactive diffuse scattering prediction -->
             <section>
                 <h2 style="font-size: 1.2em;">Example 2: Modeling collective motions in protein crystals</h2>
@@ -212,35 +276,44 @@
                 </aside>
             </section>
 
-            <!-- New Roadmap for First Half -->
+            <!-- Bridge: Why transpilers aren't enough -->
             <section>
-                <h2>Roadmap for the First Half</h2>
+                <h2>Why not "just transpile" C → Torch?</h2>
                 <ul style="font-size:0.95em; line-height:1.8;">
-                    <li>Semi‑automated migration as an LLM viability test</li>
-                    <li>Rules: <strong>no manual edits</strong>, <strong>no spaghetti</strong></li>
-                    <li>Progress to ~75% → stalled</li>
-                    <li>A <strong>glorified while loop</strong> gets me unstuck</li>
-                    <li>Can we make it more <strong>principled</strong>?</li>
+                    <li><strong>Discrete → smooth:</strong> nearest‑neighbor lookups become interpolation to carry gradients</li>
+                    <li><strong>Singularities → limits:</strong> explicit math limits (e.g., <code>sincg</code>) for differentiability</li>
+                    <li><strong>Stability:</strong> replace unstable ops (divisions, logs) with stable forms</li>
+                    <li><strong>Vectorization/GPU:</strong> restructure loops for batched AD and memory locality</li>
                 </ul>
-                <aside class="notes">
-                    Set expectations for the narrative arc: constraints → stall → token‑intensive rescue → systematize.
-                </aside>
+                <div style="margin-top:12px; text-align:center;">
+                    <span class="banner">This is <em>semantics & math</em>, not syntax. Parsers and compilers don't know the domain constraints.</span>
+                </div>
             </section>
 
-            <!-- Roadmap Slide -->
+            <!-- Bridge: Where LLMs fit -->
             <section>
-                <h2>Roadmap</h2>
-                <div style="font-size: 0.95em; line-height: 2.2;">
-                    <ul style="list-style: none; padding: 0;">
-                        <li><strong>Differentiable simulation</strong> — From forward-only to gradient-based optimization</li>
-                        <li><strong>Automation needs</strong> — The benefits and traps of using LLM tools interactively</li>
-                        <li><strong>Spec-driven loop</strong> — Engineering effort happens upfront; tests as feedback for autonomous iterations</li>
-                        <li><strong>Orchestration motivation</strong> — From one-off to reproducible framework</li>
-                    </ul>
+                <h2>Where LLMs fit (and where they don't)</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li><strong>Do:</strong> propose math‑aware rewrites, vectorize kernels, draft differentiable substitutes</li>
+                    <li><strong>Don't:</strong> invent physics or bypass tests; they random‑walk without a spec/oracle</li>
+                    <li><strong>Therefore:</strong> pair LLMs with <strong>behavioral spec + binary tests + CLI agency</strong></li>
+                </ul>
+                <div style="margin-top:12px; text-align:center;">
+                    <span class="banner">Next: case study (nanoBragg) and how we structure the work.</span>
                 </div>
-                <aside class="notes">
-                    Four-part journey from scientific problem to orchestration solution.
-                </aside>
+            </section>
+
+
+            <!-- Talk Outline -->
+            <section>
+                <h2>Talk outline</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Why differentiable simulators matter for LCLS</li>
+                    <li>Case: nanoBragg → PyTorch (what makes migration hard)</li>
+                    <li>Spec + tests + CLI agents: a workable loop</li>
+                    <li>Results & lessons</li>
+                    <li>Tooling (brief) + Backup (deep dive)</li>
+                </ul>
             </section>
 
             <!-- Slide 1: The "Why" - The Scientific Motivation -->
@@ -318,6 +391,19 @@
                     During the migration, we encountered fundamental challenges that required rethinking the algorithms.
                     The next slides show specific examples of these challenges and how we solved them.
                 </aside>
+            </section>
+
+            <!-- Bridge: From science to engineering -->
+            <section>
+                <h2>From science to engineering: the migration problem</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Legacy C code passes scientific checks; new Torch code must match it <em>and</em> be differentiable</li>
+                    <li>Blocking issues: discrete ops, singularities, stability, GPU vectorization</li>
+                    <li>We can write specs and tests; the gap is implementation grind → candidate for agentic help</li>
+                </ul>
+                <div style="text-align:center; margin-top:12px;">
+                    <span class="banner">Now we define constraints and try LLM‑assisted migration.</span>
+                </div>
             </section>
 
             <!-- Experiment Setup & Constraints -->
@@ -408,7 +494,7 @@ def sincg(u: torch.Tensor, N: torch.Tensor):
 
             <!-- Slide 3: The "Proof" & The "Problem" - Why Automation is Needed -->
             <section>
-                <h2>Differentiability: Easy to Enforce?</h2>
+                <h2>Checking gradients (gradcheck)</h2>
                 <div class="r-hstack" style="align-items: flex-start;">
                     <div class="fragment" style="width: 60%; margin-right: 2%;">
                         <p style="font-size: 0.85em;">Gradients must match finite differences (gradcheck).</p>
@@ -545,6 +631,16 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
+            <!-- Interim Summary -->
+            <section>
+                <h2>Interim summary</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Differentiability requires <strong>algorithmic</strong> changes, not 1‑to‑1 translation</li>
+                    <li>Binary tests + C↔Torch comparisons give a strong oracle</li>
+                    <li>With a good oracle, LLMs can iterate safely toward green</li>
+                </ul>
+            </section>
+
 <!-- Slide: Where It Stalled -->
             <section>
                 <h2>Where It Stalled (≈75%)</h2>
@@ -562,7 +658,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
 
 <!-- Slide 11: A Test of Autonomous Implementation -->
             <section>
-                <h2>Removing the Human From the Loop</h2>
+                <h2>Autonomous implementation: setup</h2>
 
                 <div style="margin-top: 40px;">
                     <div style="font-size: 0.85em; line-height: 1.7;">
@@ -697,34 +793,16 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 </aside>
             </section>
 
-            <!-- From One-Off Loop to Framework -->
+            <!-- What follows -->
             <section>
-                <h2>Why build a framework</h2>
-                <div class="r-hstack" style="align-items: flex-start;">
-                    <div style="width: 48%; margin-right: 2%;">
-                        <h4 style="color: #27ae60;">Autonomous loop: proof of viability</h4>
-                        <div style="background: rgba(39, 174, 96, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #27ae60;">
-                            <p style="font-size: 0.8em; margin:0;">A minimal <code>while</code> loop fixed a real scientific bug end‑to‑end.</p>
-                            <p style="font-size: 0.8em; margin-top: 10px;">But it solved a narrow failure class and didn't generalize.</p>
-                        </div>
-                    </div>
-                    <div class="fragment" style="width: 48%;">
-                        <h4 style="color: #c0392b;">What was missing</h4>
-                        <div style="background: rgba(192, 57, 43, 0.08); padding: 15px; border-radius: 8px; border-left: 4px solid #c0392b;">
-                            <ul style="font-size: 0.8em; line-height: 1.6; margin-top: 10px;">
-                                <li>Multi‑agent coordination patterns</li>
-                                <li>Durable, observable state between steps</li>
-                                <li>Reusable, programmable workflows</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-                <aside class="notes">
-                    The simple while loop proved viability but had clear limitations.
-                    It solved one specific bug class but couldn't handle multi-agent workflows or state management.
-                    This motivated building a proper orchestration framework.
-                </aside>
+                <h2>What follows</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Brief: how we run the loop (spec → analyze → implement → re‑test)</li>
+                    <li>Then results & lessons</li>
+                    <li>Backup (if time): DSL details & multi‑agent patterns</li>
+                </ul>
             </section>
+
 
             <!-- Orchestrate CLI agents, not raw APIs -->
             <section>
@@ -736,7 +814,7 @@ torch.autograd.gradgradcheck(nanoBragg_loss, args,
                 <div style="font-size: 0.8em; margin-top: 30px;">
                     <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(192, 57, 43, 0.08); margin-bottom:15px; border: 1px solid #e74c3c;">
                         <strong>Level 1: Raw LLM API</strong><br>
-                        APIs return text; they don't edit files or run tests.
+                        Interact with REST or Python API. Example: LangChain.
                     </div>
 
                     <div class="fragment" style="padding: 10px; border-radius: 5px; background: rgba(243, 156, 18, 0.1); margin-bottom:15px; border: 1px solid #f39c12;">
@@ -794,102 +872,63 @@ claude "fix the bug in file.py"
             </section>
 
 
-            <!-- Slide 14: The Framework: A YAML DSL for Agent Orchestration -->
+            <!-- Workflow: test → analyze → implement → re‑test -->
             <section>
-                <h2>YAML orchestrator</h2>
-                <div class="r-hstack" style="align-items: flex-start; margin-top: 20px;">
-                    <div style="width: 55%; margin-right: 2%;">
-                        <h4 style="font-size: 1em;">Test-Fix Loop Example</h4>
-                        <pre><code class="yaml" data-trim style="font-size: 0.65em; max-height: 450px;">
+                <h2>Workflow: test → analyze → implement → re‑test</h2>
+                <pre><code class="yaml" data-trim style="font-size:0.70em; max-height: 360px;">
 version: "1.1.1"
-name: "test_fix_verify"
-
-providers:
-  claude:
-    command: ["claude", "-p", "${PROMPT}", "--model", "${model}"]
-    defaults: { model: "claude-sonnet-4-20250514" }
-
 steps:
   - name: RunTests
     command: ["pytest", "--json-report", "--json-report-file=report.json"]
-    on:
-      failure: { goto: AnalyzeFailures }
+    on: { failure: { goto: Analyze } }
 
-  - name: AnalyzeFailures
+  - name: Analyze
     provider: "claude"
     input_file: "prompts/analyze_failures.md"
     depends_on:
       required: ["report.json"]
-      inject:
-        mode: "content"
-        instruction: "Test report:"
-        position: "prepend"
+      inject: { mode: content, position: prepend, instruction: "Test report:" }
     output_file: "artifacts/plan.md"
-    on:
-      success: { goto: ImplementFix }
+    on: { success: { goto: Implement } }
 
-  - name: ImplementFix
+  - name: Implement
     provider: "claude"
     input_file: "prompts/implement_fix.md"
-    depends_on:
-      required: ["artifacts/plan.md"]
-      inject: true
+    depends_on: { required: ["artifacts/plan.md"], inject: true }
 
-  - name: RerunTests
+  - name: ReTest
     command: ["pytest"]
-                        </code></pre>
-                    </div>
-                    <div class="fragment" style="width: 43%;">
-                        <h4 style="font-size: 1em;">Key Features:</h4>
-                        <div style="font-size: 0.85em; line-height: 1.8;">
-                            <p class="fragment"><strong>Declarative steps, observable files.</strong></p>
-                            <p class="fragment"><strong>`on.failure`/`on.success` for branching.</strong></p>
-                            <p class="fragment"><strong>`depends_on.inject` to pass artifacts into prompts.</strong></p>
-                        </div>
-                    </div>
-                </div>
-                <aside class="notes">
-                    This all comes together in our framework, which uses a simple YAML DSL to define these workflows. Here's a spec-accurate example of a test-fix loop using v1.1.1 constructs.
-                    First, we run tests. If they fail, we goto AnalyzeFailures. The analyzer uses depends_on to read the test report and inject it into the prompt. It outputs a plan. The ImplementFix step then reads that plan and executes it.
-                    This declarative workflow is versionable in git, makes agent interactions explicit, and allows us to build sophisticated patterns from simple CLI agents.
-                </aside>
+                </code></pre>
+                <p style="text-align:center; font-size:0.85em; margin-top:10px;">
+                    Files are the interface. JSON + <code>when/on</code> give deterministic gates.
+                </p>
             </section>
 
-            <!-- Slide 15: Why build a framework -->
+            <!-- When to use DSL -->
             <section>
-                <h2>Why build a framework</h2>
-                <div class="r-hstack" style="align-items: flex-start; margin-top: 30px;">
-                    <div style="width: 48%; margin-right: 2%;">
-                        <h4 style="color: #c0392b;">Ad hoc loops</h4>
-                        <ul style="font-size: 0.85em;">
-                            <li>No multi-agent coordination</li>
-                            <li>No formal state management</li>
-                            <li>Not modular or reusable</li>
-                            <li>Implicit, unobservable process</li>
-                        </ul>
-                    </div>
-                    <div style="width: 48%;">
-                        <h4 style="color: #27ae60;">Programmatic approach</h4>
-                        <ul style="font-size: 0.85em;">
-                            <li><strong>Declarative Contract (YAML):</strong> Workflows as version-controlled text.</li>
-                            <li><strong>Observable State (Filesystem):</strong> No opaque, in-memory state.</li>
-                            <li><strong>Composable Primitives (CLI):</strong> Orchestrate powerful, self-contained tools.</li>
-                        </ul>
-                    </div>
+                <h2>When to use the DSL (vs a shell script)</h2>
+                <ul style="font-size:0.95em; line-height:1.8;">
+                    <li>Structured outputs (<code>json</code>/<code>lines</code>) you'll branch on later</li>
+                    <li>Artifacts to stitch between agents (<code>depends_on</code> + inject)</li>
+                    <li>Repeatable runs you want under version control</li>
+                </ul>
+                <div style="text-align:center; margin-top:12px;">
+                    <span class="banner">Otherwise: a short shell script is fine.</span>
                 </div>
-                <div class="fragment" style="margin-top: 40px; text-align: center;">
-                    <div style="display: inline-block; background: rgba(52, 152, 219, 0.08); padding: 15px; border-radius: 8px;">
-                        <p style="font-size: 0.9em; margin: 0; color: #2c3e50;">
-                            Files for state; CLI tools for execution.
-                        </p>
-                    </div>
-                </div>
-                <aside class="notes">
-                    The simple while loop was a powerful experiment, but it's not a scalable engineering solution. It highlighted key limitations: no way to coordinate multiple agents, no formal state management for resumability, and no modularity. To solve this, we established three core engineering principles. First, define workflows declaratively in YAML, making them versionable and auditable. Second, all state must be observable on the filesystem—no magic in-memory data. Third, we treat powerful command-line tools, whether it's an AI agent or a scientific binary, as our composable primitives.
-                </aside>
             </section>
 
-            <!-- Slide (NEW): Glossary - Core DSL Concepts -->
+
+            <!-- [Backup] DSL deep dive - vertical stack -->
+            <section>
+                <section>
+                    <h2>[Backup] DSL deep dive</h2>
+                    <p style="text-align: center; font-size: 0.9em; margin-top: 40px;">
+                        Detailed DSL reference and examples<br>
+                        <span style="font-size: 0.8em; color: #7f8c8d;">(Navigate down for details)</span>
+                    </p>
+                </section>
+
+                <!-- Slide (NEW): Glossary - Core DSL Concepts -->
             <section>
                 <h2>Glossary: Core DSL Concepts</h2>
                 <div style="font-size: 0.8em; line-height: 2.0;">
@@ -1354,6 +1393,8 @@ steps:
                 </aside>
             </section>
 
+            </section><!-- End of vertical DSL backup stack -->
+
             <!-- GitHub Link Slide -->
             <section>
                 <div style="text-align: center; margin-top: 200px;">
@@ -1376,7 +1417,7 @@ steps:
                 <div class="r-hstack" style="align-items:flex-start; gap:2%; margin-top:10px;">
                     <div style="width:70%;">
                         <iframe
-                            src="http://localhost:7681"
+                            src="http://47.147.157.16:8893/"
                             style="width:100%; height:520px; border:2px solid #3498db; border-radius:8px;"
                             allowfullscreen>
                         </iframe>
@@ -1385,15 +1426,6 @@ steps:
                         </div>
                     </div>
                     <div style="width:28%;">
-                        <pre><code class="bash" data-trim>
-# parallel runs:
-PORT=8080 SESSION=run2 \
-  scripts/start_web_tmux.sh
-                        </code></pre>
-                        <p style="font-size:0.8em; margin-top:10px;">
-                            <a href="http://localhost:7681" target="_blank">localhost:7681 ↗</a><br>
-                            <a href="https://github.com/hoidn/nanoBragg/tree/main/src/nanobrag_torch" target="_blank">nanoBragg PyTorch ↗</a>
-                        </p>
                     </div>
                 </div>
             </section>
